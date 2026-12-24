@@ -3,7 +3,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { loadModels } from './assets.js';
 import { createR2KT } from './r2kt.js';
 import { createWorld, floorHeight, isWalkable, points, walkingRoute } from './world.js';
-import { acts, bellPattern, newStory, pieces, places, playAction, storyView } from './story.js';
+import { acts, bellPattern, bells, newStory, pieces, places, playAction, storyView } from './story.js';
 
 const byId = id => document.getElementById(id);
 const canvas = byId('scene');
@@ -11,6 +11,7 @@ const loading = byId('loading');
 const notebook = byId('notebook');
 const panel = byId('actions');
 const feedback = byId('feedback');
+const bellCue = byId('bell-cue');
 const media = matchMedia('(prefers-reduced-motion: reduce)');
 
 const scene = new THREE.Scene();
@@ -75,6 +76,8 @@ let pitch = START_PITCH;
 let zoom = 1;
 let camReady = false;
 const cameraAim = new THREE.Vector3();
+let framingDistance = 13;
+let framingWidth = 13;
 let drag = null;
 let bellTimers = [];
 
@@ -141,6 +144,13 @@ function playBell(index) {
 function clearBellTimers() {
   bellTimers.forEach(timer => clearTimeout(timer));
   bellTimers = [];
+  showBellCue();
+}
+
+function showBellCue(index) {
+  world.highlightBell(index);
+  bellCue.textContent = bells[index] ?? '';
+  bellCue.hidden = index === undefined;
 }
 
 function near(place) {
@@ -232,6 +242,8 @@ function reset() {
   clearBellTimers();
   stopSound();
   sync();
+  showNotebook(true);
+  notebook.scrollTop = 0;
 }
 
 function act(id) {
@@ -245,7 +257,6 @@ function act(id) {
   const event = playAction(state, id);
   if (!event) return;
   if (event.restart) {
-    showNotebook(false);
     reset();
     return;
   }
@@ -254,6 +265,7 @@ function act(id) {
     route = [];
   }
   sync();
+  if (state.phase === 'ending') notebook.scrollTop = 0;
   if (event.gesture) character.react(event.gesture);
   if (event.bell !== undefined) {
     clearBellTimers();
@@ -261,8 +273,14 @@ function act(id) {
   }
   if (event.preview) {
     clearBellTimers();
-    playBell(bellPattern[0]);
-    bellTimers = bellPattern.slice(1).map((bell, i) => setTimeout(() => playBell(bell), (i + 1) * 660));
+    const show = bell => {
+      showBellCue(bell);
+      playBell(bell);
+    };
+    const interval = 1100;
+    show(bellPattern[0]);
+    bellTimers = bellPattern.slice(1).map((bell, i) => setTimeout(() => show(bell), (i + 1) * interval));
+    bellTimers.push(setTimeout(() => showBellCue(), bellPattern.length * interval));
   }
   if (event.music) playMusic(event.music);
 }
@@ -393,12 +411,19 @@ function movePlayer(dt) {
 
 function updateCamera(dt) {
   target.copy(player.position);
-  target.y += 0.82;
+  const stop = points[view.zone];
+  const distanceToStop = Math.hypot(target.x - stop.x, target.z - stop.z);
+  const zoneWeight = 1 - THREE.MathUtils.smoothstep(distanceToStop, 4.1, 6.3);
+  target.lerp(stop, 0.78 * zoneWeight);
+  if (view.zone === 'bridge') target.z -= 2.05 * zoneWeight;
+  target.y += 0.82 + 0.46 * zoneWeight;
   if (!camReady) {
     cameraAim.copy(target);
     camReady = true;
   } else cameraAim.lerp(target, 1 - Math.exp(-7 * dt));
-  const distance = (camera.aspect < 1 ? 16.8 : 18.4) * zoom;
+  // La entrada lateral del Puente necesita incluir a R2-KT y las tres campanas.
+  const bridgeApproach = view.zone === 'bridge' ? zoneWeight * Math.min(distanceToStop / 4.1, 1) : 0;
+  const distance = Math.max(framingDistance, framingWidth * (1 + 0.30 * bridgeApproach)) * zoom;
   const planar = Math.cos(pitch) * distance;
   camera.position.set(
     cameraAim.x + Math.sin(azimuth) * planar,
@@ -409,15 +434,31 @@ function updateCamera(dt) {
   camera.updateMatrixWorld();
 }
 
-new ResizeObserver(() => {
+function updateFraming() {
+  const { width, height } = canvas.getBoundingClientRect();
+  if (!width || !height) return;
+  const bounds = notebook.getBoundingClientRect();
+  const bottomPanel = bounds.width > width / 2;
+  const visibleWidth = !notebook.hidden && !bottomPanel ? bounds.left : width;
+  const visibleHeight = !notebook.hidden && bottomPanel ? bounds.top : height;
+  const verticalSpan = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+  // Mantiene espacio para los atriles y las campanas en la parte visible del mapa.
+  framingWidth = 6.0 * height / (visibleWidth * verticalSpan);
+  framingDistance = Math.max(width < height ? 12 : 13, framingWidth,
+    4.0 * height / (visibleHeight * verticalSpan));
+  camera.setViewOffset(width, height, (width - visibleWidth) / 2, (height - visibleHeight) / 2, width, height);
+  updateCamera(1);
+}
+
+const canvasObserver = new ResizeObserver(() => {
   const { width, height } = canvas.getBoundingClientRect();
   if (!width || !height) return;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.65));
   renderer.setSize(width, height, false);
-  camera.aspect = width / height;
-  camera.updateProjectionMatrix();
-  updateCamera(1);
-}).observe(canvas);
+  updateFraming();
+});
+canvasObserver.observe(canvas);
+new ResizeObserver(updateFraming).observe(notebook);
 
 canvas.addEventListener('webglcontextlost', () => {
   loading.hidden = false;

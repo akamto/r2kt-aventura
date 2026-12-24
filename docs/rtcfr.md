@@ -1,6 +1,6 @@
 # Bitácora RTCFR · La bitácora rosa de R2-KT
 
-Registra aquí las decisiones, versiones, pruebas y mejoras del proyecto. Duplica el bloque de la fase que corresponda por cada iteración y conserva las entradas anteriores.
+Registro de decisiones, versiones, pruebas y mejoras del proyecto.
 
 ## Fase 1. Planteamiento
 
@@ -24,31 +24,33 @@ R2-KT es curiosa, cariñosa y ordenada. Habla con frases cortas y cálidas, inte
 ### Mapa en estrella
 
 ```text
-                               Invernadero de Linternas
+                                  Mirador de las Nubes
                                           │
-Puente de los Ecos ──────────────── Taller/Plaza ───────────── Claro de la Cometa
+Invernadero de Linternas ────────── Taller/Plaza ───────────── Puente de los Ecos
                                           │
-                                       Mirador
+                                   Claro de la Cometa
 ```
 
-El Taller/Plaza es el punto de partida y el centro de los cuatro caminos. El Invernadero y el Puente son rutas alternativas de la primera decisión. El Claro acoge la segunda decisión. El Mirador es el lugar de la Feria y de su desenlace. Las etapas se encadenan pasando por la plaza, con un hito y una indicación en texto en cada camino.
+El Taller/Plaza es el punto de partida, el centro de los cuatro caminos y el lugar de la Feria. La primera decisión elige el orden en que se recorren el Invernadero y el Puente. En el Claro se decide si ayudar a la Cometa. En el Mirador se enfoca el telescopio y se calibra el faro antes de volver a la plaza.
 
 ### Actos y consecuencias jugables
 
 | Acto | Lugar y acción | Decisión y consecuencia |
 | --- | --- | --- |
-| 1. Abrir la bitácora | Taller/Plaza. R2-KT saluda, presenta la bitácora y muestra los caminos. Un primer gesto guiado enseña a interactuar. | La introducción prepara el recorrido. |
-| 2. Elegir un camino | La plaza ofrece el Invernadero de Linternas y el Puente de los Ecos. | **Decisión 1.** En el Invernadero se encienden faroles por símbolos y se obtiene una pegatina de linterna. En el Puente se repite una secuencia visual de ecos y se obtiene una pegatina de onda. Cambian la escena, la actividad y el recuerdo. |
-| 3. Visitar el Claro | En el Claro, R2-KT encuentra una cometa en su soporte, lista para una pequeña demostración. | **Decisión 2.** Si ayudas, ajustas sus cintas y en la Feria aparece la cometa con ellas desplegadas. Si sigues hacia el Mirador, la cometa permanece en su soporte y la Feria muestra un molinillo en su lugar. Las dos opciones permiten continuar. |
-| 4. Celebrar la Feria de las Luces | En el Mirador, R2-KT invita a elegir el cierre de la bitácora. | **Decisión 3.** Constelación permite unir estrellas en el cielo. Carnaval activa una ronda de faroles por la plaza, visible desde el Mirador. Susurro permite encender una luz junto a R2-KT y contemplar el Mirador. Cada final tiene su propia interacción, puesta en escena y página de cierre. |
+| 1. El taller del alba | Se abre la bitácora en la plaza. Al despertar la brújula, R2-KT presenta las dos rutas. | **Decisión 1.** El primer destino cambia la pista, el diálogo y la pegatina del cierre. Invernadero deja una flor y Puente deja una hoja. |
+| 2. La travesía doble | En el Invernadero se alinean tres espejos para abrir la flor y obtener el Sol de papel. En el Puente se reproduce un patrón de campanas para obtener el Eco de cristal. Tras ambas rutas, se visita el Claro. | **Decisión 2.** Ayudar a la Cometa soltando dos cintas permite que acompañe a R2-KT y facilite el enfoque. Si se sigue directo, la Cometa llega a la Feria por su cuenta. Las dos opciones permiten continuar. |
+| 3. El mirador de las nubes | Se ajusta el telescopio hasta la estrella para obtener la Brisa de tinta. Con la Cometa, el visor empieza a un ajuste del objetivo. Sin ella, empieza a tres. | **Decisión 3.** Con las tres piezas se calibra el faro en modo Constelación, Carnaval o Susurro. Después, se vuelve a la plaza. |
+| 4. La Feria de las Luces | «Encender la feria» muestra un mapa estelar en Constelación, banderines y confeti en Carnaval o farolillos en Susurro. | El cierre recoge la pegatina y la elección de la Cometa. Cambian el diálogo de R2-KT, la iluminación y la pista sonora si se ha activado el sonido. «Volver a jugar» reinicia la aventura. |
 
-Las consecuencias concretas de la tabla son el diseño inicial propuesto para el blockout. La pegatina de la ruta y el resultado del Claro se conservan hasta el desenlace. Los tres finales están disponibles con cualquier combinación previa.
+Los tres finales están disponibles con cualquier combinación previa. El flujo y sus decisiones se pueden consultar en [src/story.js](../src/story.js) y la puesta en escena en [src/world.js](../src/world.js).
 
 ### Filtro de seguridad
 
 Mantener un tono estrictamente amable e infantil, sin miedo, peligro angustiante, referencias explícitas a enfermedades ni promesas de curación. Aplicar el filtro a diálogos, retos, imágenes, sonidos, animaciones y finales. La aventura avanza sin castigos ni presión de tiempo. Cada elección es válida y deja una huella distinta en la celebración.
 
 ### Primer prompt (v1) · Blockout jugable
+
+Se conserva como registro histórico de la propuesta inicial. La tabla anterior describe la versión jugable actual.
 
 Preparado en el Paso 0 para ejecutarlo en la Fase 2.
 
@@ -108,16 +110,6 @@ Guarda el prompt empleado y vincula la primera versión generada. Describe qué 
 - Probar en móviles físicos, especialmente Safari en iOS y equipos Android modestos. Revisar rendimiento, alcance de los controles y política de reproducción después de rotar o volver de otra aplicación.
 - Probar con público infantil si se entiende el orden de los reflectores, si se distinguen los símbolos de los dos puzles y si la subida al Mirador se reconoce sin usar navegación asistida.
 - Revisar encuadres con la cámara en posiciones poco habituales. La navegación del blockout delimita las plataformas y los senderos. Conviene comprobar el espacio alrededor del atrezo antes de definir colisiones para los modelos de producción.
-
-### [Versión, prueba o cambio]
-
-- **Fase** —
-- **Prompt principal empleado** —
-- **Resultado obtenido** —
-- **Aceptado y por qué** —
-- **Descartado y por qué** —
-- **Errores detectados** —
-- **Mejoras aplicadas** —
 
 ## Fase 3. Revisión y pruebas
 
@@ -193,15 +185,25 @@ Identifica la versión y el entorno de prueba. Recoge qué acciones hiciste, qu�
 - **Errores detectados** — La primera exportación incluía varias escenas. El primer muestreo del terreno encontró seis puntos sin malla junto a juntas de camino. Los clips conservaban un fotograma vacío antes del primer movimiento.
 - **Mejoras aplicadas** — Se limitó cada GLB a su escena, se añadieron bases continuas bajo las juntas y se desplazaron las tomas al segundo cero. Se repitieron la validación y el muestreo sobre los archivos definitivos.
 
-### [Versión, prueba o cambio]
+### Comprobación del plan de mejoras
 
-- **Fase** —
-- **Prompt principal empleado** —
-- **Resultado obtenido** —
-- **Aceptado y por qué** —
-- **Descartado y por qué** —
-- **Errores detectados** —
-- **Mejoras aplicadas** —
+- **Fase** — Revisión y pruebas.
+- **Prompt principal empleado** — «Impleméntalo», con los cinco apartados y la prueba final de `plan-mejoras-r2kt.md`.
+- **Resultado obtenido** — En Node se ejecutaron las 12 combinaciones de orden, Cometa y final. Se comprobó el conteo de piezas, las dos pegatinas y el reinicio del estado. Se verificaron también la secuencia oculta y la ayuda después de pulsar una campana incorrecta.
+- **Aceptado y por qué** — Chromium registró los tres rótulos del patrón por separado y en el orden esperado. Con toque emulado a 390 × 750, sonido silenciado y `prefers-reduced-motion: reduce`, se resolvió el Puente mirando los rótulos, sin activar la ayuda. Con ratón se probó el fallo, la ayuda escrita y la resolución posterior. Con toque emulado horizontal a 750 × 390 se comprobó la apertura inicial y la llegada al Puente.
+- **Descartado y por qué** — Ninguna prueba se descartó. La ronda en móvil físico y la sesión observada con una persona ajena al grupo quedan pendientes.
+- **Errores detectados** — El primer encuadre lateral dejaba una campana tras la bitácora. En el cierre móvil, la posición de desplazamiento heredada podía cortar el título.
+- **Mejoras aplicadas** — Se amplió el encuadre de llegada al Puente, se añadió la disposición lateral para pantallas apaisadas estrechas y se vuelve al inicio del panel al mostrar el cierre.
+
+#### Checklist de r2kt-lore-guard
+
+1. **Sí.** R2-KT abre la primera conversación, conserva sus pitidos, su saludo y el giro de cúpula. Las pegatinas hacen visible uno de sus gustos.
+2. **Sí.** Los cuatro actos y las tres decisiones se recorrieron en las pruebas de estado.
+3. **Sí.** El orden cambia la primera pista y la pegatina, la ayuda cambia el viaje de la Cometa y el enfoque, y la calibración cambia la Feria. Las 12 combinaciones llegan al cierre.
+4. **Sí.** Se revisaron las intervenciones y los desenlaces de la Cometa. El reintento de campanas ofrece ayuda sin límite de tiempo.
+5. **Pendiente en móvil físico.** La comprobación de toque fue emulada. El patrón tiene rótulos visuales además del audio opcional y las decisiones usan botones con foco visible.
+
+**Veredicto** — Pendiente de verificación en móvil físico.
 
 ## Fase 4. Refinamiento
 
@@ -277,15 +279,55 @@ Enlaza el hallazgo que motiva el cambio, conserva el prompt revisado y explica q
 - **Errores detectados** — [Comprobación de las exportaciones y las juntas](#comprobación-del-mapa-y-las-animaciones-de-blender).
 - **Mejoras aplicadas** — Las mallas del terreno ocuparon nueve lotes. La reducción de flores, piedras y remates pequeños bajó de 133.268 a 72.718 triángulos. [blender/build.py](../blender/build.py) conserva el flujo reproducible. Los GLB del pack de origen siguen disponibles.
 
-### [Versión, prueba o cambio]
+### Plan de mejoras · 1. Bitácora visible al empezar
 
-- **Fase** —
-- **Prompt principal empleado** —
-- **Resultado obtenido** —
-- **Aceptado y por qué** —
-- **Descartado y por qué** —
-- **Errores detectados** —
-- **Mejoras aplicadas** —
+- **Fase** — Refinamiento.
+- **Prompt principal empleado** — «La bitácora visible al empezar», apartado 1 de `plan-mejoras-r2kt.md`. Abrirla en `reset()` y limitar su altura al 45 % en pantallas estrechas.
+- **Resultado obtenido** — Se abre al iniciar y reiniciar. El objetivo, la voz de R2-KT y las acciones quedan antes del inventario.
+- **Aceptado y por qué** — En Chromium a 848 × 909 y con toque emulado a 390 × 750, se comprobó que el objetivo, el diálogo y «Despertar la brújula» quedan visibles al abrir.
+- **Descartado y por qué** — Se sustituyó la apertura manual como primer paso. El acceso manual sigue disponible durante la partida.
+- **Errores detectados** — El panel original ocultaba la guía hasta que el jugador descubría cómo abrirla. En la primera comprobación del cambio, el panel móvil llegaba a cubrir los pies de R2-KT.
+- **Mejoras aplicadas** — Se movió el inventario debajo de la acción principal y se reinicia el desplazamiento del panel. El ajuste de encuadre se recoge en el apartado siguiente.
+
+### Plan de mejoras · 2. R2-KT más cerca
+
+- **Fase** — Refinamiento.
+- **Prompt principal empleado** — «R2-KT más cerca», apartado 2 de `plan-mejoras-r2kt.md`. Acercar la cámara y ajustar los valores si los objetos quedan fuera.
+- **Resultado obtenido** — Distancia base de 12 en vertical y 13 en horizontal. La cámara encuadra la parte disponible del lienzo y abre el plano si lo requieren el panel o la llegada lateral al Puente.
+- **Aceptado y por qué** — Las capturas del inicio permiten comparar el tamaño de R2-KT. En el Invernadero se ven los tres espejos con la bitácora abierta.
+- **Descartado y por qué** — Se descartó mantener fijas las distancias base en pantallas estrechas porque recortaban objetos.
+- **Errores detectados** — Durante el primer ajuste, quedaban recortes en los bordes de los puzles y parte de la campana Estrella quedaba detrás del panel al entrar desde un lado.
+- **Mejoras aplicadas** — Se centró cada zona al llegar y se amplió la vista durante la entrada al Puente.
+
+### Plan de mejoras · 3. Una pegatina por el primer camino
+
+- **Fase** — Refinamiento.
+- **Prompt principal empleado** — «Que la primera decisión deje huella», apartado 3 de `plan-mejoras-r2kt.md`. Mostrar una pegatina en el cierre según `state.first`.
+- **Resultado obtenido** — La bitácora muestra «✿ Pegatina de flor» por empezar en el Invernadero y «❧ Pegatina de hoja» por empezar en el Puente, junto al desenlace de la Cometa.
+- **Aceptado y por qué** — La prueba de lógica confirma las dos pegatinas con los tres finales y las dos ramas de la Cometa.
+- **Descartado y por qué** — No hubo propuestas descartadas.
+- **Errores detectados** — Antes, la ruta inicial influía en el orden y las pistas, pero no dejaba un recuerdo visible en el cierre.
+- **Mejoras aplicadas** — La decisión anticipa la pegatina, que se deriva de la ruta elegida.
+
+### Plan de mejoras · 4. Campanas con ayuda tras un fallo
+
+- **Fase** — Refinamiento.
+- **Prompt principal empleado** — «Que las campanas sean un reto amable», apartado 4 de `plan-mejoras-r2kt.md`. Pedir que se mire el patrón y mostrar el orden escrito tras fallar.
+- **Resultado obtenido** — «Ver patrón» destaca cada campana con su rótulo y nombre sucesivo. Si el jugador se equivoca, aparece «Casi. Te dejo el orden a la vista», el orden queda disponible y el contador vuelve a cero.
+- **Aceptado y por qué** — Las 12 combinaciones de estado comprobaron que el patrón escrito permanece oculto hasta un error, que se puede terminar con la ayuda y que el reinicio vuelve a ocultarla.
+- **Descartado y por qué** — El texto inicial del Puente dejó de mencionar la primera campana porque adelantaba un paso del patrón.
+- **Errores detectados** — La secuencia completa se mostraba antes de pulsar «Ver patrón». El repique animado tampoco era suficiente con movimiento reducido.
+- **Mejoras aplicadas** — Se añadieron el estado `bellHint`, el rótulo visual de cada pulso y el cambio de tamaño en la etiqueta de la campana activa.
+
+### Plan de mejoras · 5. Documentación verificable
+
+- **Fase** — Refinamiento.
+- **Prompt principal empleado** — «Documentación que resista preguntas», apartado 5 de `plan-mejoras-r2kt.md`. Corregir la descripción jugable, quitar plantillas vacías y registrar cada mejora y su prueba.
+- **Resultado obtenido** — La tabla describe los espejos, las cintas, el enfoque y las tres puestas en escena del juego. El diagrama coincide con las posiciones del mapa y las actas de las cinco fases solo contienen entradas de trabajo.
+- **Aceptado y por qué** — La tabla se contrastó con [las transiciones](../src/story.js) y [las escenas del juego](../src/world.js).
+- **Descartado y por qué** — Se retiraron de la descripción vigente el molinillo y las interacciones finales que no se implementaron.
+- **Errores detectados** — El diseño inicial identificaba el Mirador como sede de la Feria y describía mecánicas que la versión jugable no ejecuta.
+- **Mejoras aplicadas** — El prompt v1 se conserva como histórico y las pruebas actuales están separadas de las pendientes.
 
 ## Fase 5. Versión final
 
@@ -301,12 +343,22 @@ Identifica la entrega, enlaza las comprobaciones realizadas y sintetiza las mejo
 - **Errores detectados** — Sin errores abiertos en la entrega. Queda pendiente comprobar la carga real de los 20 GLB en la escena Three.js del juego (no se ejecutó el navegador en este encargo) y la reproducción visual de los clips con `AnimationMixer`.
 - **Mejoras aplicadas** — Evolución demostrable: R2-KT fotorrealista anterior → pack estilizado v2 con 20 assets, 31 clips y auditoría automática → primera compilación con pivotes del faro, asas de la campana y nombres de materiales corregidos → revisión del manifiesto y de las previsualizaciones → arreglo de banderines, nodo `mata`, retorno de `enfocado`, raíz con nombre de asset, cuaterniones continuos y codificación → entrega final validada.
 
-### [Versión, prueba o cambio]
+### Entrega del plan de mejoras
 
-- **Fase** —
-- **Prompt principal empleado** —
-- **Resultado obtenido** —
-- **Aceptado y por qué** —
-- **Descartado y por qué** —
-- **Errores detectados** —
-- **Mejoras aplicadas** —
+- **Fase** — Versión final.
+- **Prompt principal empleado** — «Impleméntalo», con `plan-mejoras-r2kt.md`. El detalle de lo pedido y aceptado para cada tarea está en la Fase 4.
+- **Resultado obtenido** — La aventura abre con la bitácora visible, acerca a R2-KT, guarda el recuerdo del primer camino y ofrece ayuda de campanas después de un error.
+- **Aceptado y por qué** — En Chromium se completaron tres partidas. Ratón a 848 × 909, Invernadero primero, con Cometa y Carnaval. Toque emulado a 390 × 750, Puente primero, ruta directa y Susurro. Teclado a 1000 × 700, Puente primero, con Cometa y Constelación. Las tres alcanzaron 3 de 3 piezas y «Volver a jugar» abrió el inicio a 0 de 3. Con teclado se comprobó también el foco para abrir y cerrar el panel.
+- **Descartado y por qué** — No hubo cambios adicionales de mapa, modelos o dependencias.
+- **Errores detectados** — Quedan pendientes una partida en móvil físico y una sesión sin explicaciones previas con una persona ajena al grupo. Todavía no hay observaciones de esas dos pruebas.
+- **Mejoras aplicadas** — Las capturas permiten presentar el problema, la petición, el cambio aceptado y su comprobación.
+
+#### Antes y después para la presentación
+
+Las capturas de partida anteriores al plan corresponden al commit `da4bce8`.
+
+| Cambio | Antes | Después y comprobación |
+| --- | --- | --- |
+| La bitácora guía desde el inicio | El objetivo y la primera acción quedaban ocultos. [Inicio anterior](evidencias/antes-inicio.png) | Se ven el diálogo y «Despertar la brújula» al abrir. R2-KT queda encuadrada con el panel abierto. [Inicio actualizado](evidencias/despues-inicio.png) |
+| El Puente propone un reto amable | La solución completa estaba escrita desde el principio. [Puente anterior](evidencias/antes-puente.png) | «Ver patrón» muestra las campanas una a una. Tras un fallo se ve la secuencia escrita. [Puente actualizado](evidencias/despues-puente.png) · [Ayuda tras el fallo](evidencias/despues-ayuda-puente.png) |
+| El primer camino deja un recuerdo | Carnaval se cerraba con el diálogo y el resultado de la Cometa. [Carnaval anterior](evidencias/antes-final-carnaval.png) | Después de empezar por el Invernadero se ve la pegatina de flor. La partida que empezó por el Puente mostró la pegatina de hoja. [Carnaval actualizado](evidencias/despues-final-carnaval.png) · [Susurro en móvil emulado](evidencias/despues-final-susurro-movil.png) |

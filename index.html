@@ -54,6 +54,19 @@
       text-align: center;
       pointer-events: none;
     }
+    .bell-cue {
+      position: absolute;
+      top: max(12px, env(safe-area-inset-top));
+      left: 50%;
+      transform: translateX(-50%);
+      margin: 0;
+      padding: 6px 16px;
+      border: 2px solid #fff1a7;
+      border-radius: 9px;
+      background: var(--panel);
+      font-weight: 750;
+      pointer-events: none;
+    }
     .notebook {
       position: absolute;
       right: max(14px, env(safe-area-inset-right));
@@ -129,7 +142,7 @@
         inset-inline: max(8px, env(safe-area-inset-left)) max(8px, env(safe-area-inset-right));
         bottom: max(8px, env(safe-area-inset-bottom));
         width: auto;
-        max-height: 65%;
+        max-height: 45%;
         border-radius: 12px;
         padding: 12px;
         gap: 9px;
@@ -137,6 +150,13 @@
       .action-list { grid-template-columns: repeat(auto-fit, minmax(min(100%, 117px), 1fr)); }
       .action[data-action="travel"], .action[data-action="preview-bells"] { grid-column: 1 / -1; }
       .quiet { padding-inline: 8px; }
+    }
+    @media (min-width: 560px) and (max-width: 820px) and (orientation: landscape) {
+      .notebook {
+        left: auto;
+        width: min(320px, 46%);
+        max-height: calc(100% - max(8px, env(safe-area-inset-top)) - max(8px, env(safe-area-inset-bottom)));
+      }
     }
   </style>
   <script type="importmap">
@@ -152,6 +172,7 @@
       aria-controls="notebook" aria-keyshortcuts="E Enter Space" tabindex="0"></canvas>
     <p id="map-help" class="sr-only">Pulsa E o selecciona a R2-KT para abrir la bitácora. Usa WASD o las flechas para moverte.</p>
     <p id="loading" class="notice" role="status">Abriendo la bitácora…</p>
+    <p id="bell-cue" class="bell-cue" hidden></p>
     <section class="notebook" id="notebook" aria-label="Bitácora de la partida" hidden>
         <div class="toolbar">
           <button class="quiet" id="close-notebook" type="button">Cerrar bitácora</button>
@@ -161,10 +182,6 @@
           <p class="eyebrow" id="chapter">Acto 1 · El taller del alba</p>
           <h2 id="objective">Despierta la brújula</h2>
         </div>
-        <div class="inventory">
-          <p class="inventory-title"><span>Piezas de la brújula</span><strong id="piece-count" aria-live="polite">0 / 3</strong></p>
-          <ul id="pieces"></ul>
-        </div>
         <div class="dialogue" aria-live="polite">
           <strong>R2-KT</strong>
           <p id="quote">¡Tu-lu! ¿Abrimos la bitácora?</p>
@@ -172,6 +189,10 @@
         <p id="clue" class="clue" aria-live="polite" hidden></p>
         <div id="actions" class="action-list" role="group" aria-label="Acciones y decisiones"></div>
         <p id="feedback" class="feedback" role="status"></p>
+        <div class="inventory">
+          <p class="inventory-title"><span>Piezas de la brújula</span><strong id="piece-count" aria-live="polite">0 / 3</strong></p>
+          <ul id="pieces"></ul>
+        </div>
         <p class="controls">
           <span class="desktop-help">WASD o flechas para moverte. Arrastra para orbitar. Pulsa E o haz clic en R2-KT para abrir la bitácora.</span>
           <span class="touch-help">Toca el camino para moverte, un objeto para usarlo o a R2-KT para abrir la bitácora. Arrastra para orbitar.</span>

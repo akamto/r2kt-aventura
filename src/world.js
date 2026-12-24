@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { createAnimator, modelMaterials, placeModel } from './assets.js';
-import { focusTarget, mirrorGoal } from './story.js';
+import { bells, focusTarget, mirrorGoal } from './story.js';
 
 export const points = {
   plaza: new THREE.Vector3(0, 0, 0),
@@ -95,6 +95,7 @@ function sign(parent, lines, x, y, z, color = '#52394f', width = 4.7) {
   sprite.position.set(x, y, z);
   sprite.scale.set(width, width * canvas.height / canvas.width, 1);
   parent.add(sprite);
+  return sprite;
 }
 
 const finalPalettes = {
@@ -205,8 +206,8 @@ export function createWorld(scene, models) {
     const colors = [0xb2e4c4, 0xb3d6fc, 0xffce81];
     modelMaterials(bell.object.getObjectByName('campana'), material => material.color, true)
       .forEach(material => material.color.lerp(new THREE.Color(colors[i]), 0.48));
-    sign(bell.object, [['Hoja', 'Gota', 'Estrella'][i]], 0, 1.45, 0, '#574574', 1.13);
-    return bell;
+    const label = sign(bell.object, [bells[i]], 0, 1.45, 0, '#574574', 1.13);
+    return { ...bell, label, labelScale: label.scale.clone() };
   });
   const butterflies = Array.from({ length: 5 }, (_, i) => {
     const butterfly = group(bridge, -3.6 + i * 1.52, 0.9, 2.81);
@@ -383,6 +384,11 @@ export function createWorld(scene, models) {
     },
     playBell(index) {
       bellBodies[index].animator.play('repicar', { once: true, restart: true });
+    },
+    highlightBell(index) {
+      bellBodies.forEach(({ label, labelScale }, i) => {
+        label.scale.copy(labelScale).multiplyScalar(i === index ? 1.35 : 1);
+      });
     },
     update(state, player, dt, reduced, lights) {
       motionTime += dt;
