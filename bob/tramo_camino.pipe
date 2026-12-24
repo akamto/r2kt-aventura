@@ -1,0 +1,29 @@
+# Tramo de camino recto modular para conectar islas (2.0 de largo x 1.7 de ancho).
+# Cruza a lo largo del eje Y, de y=-1.0 a y=+1.0; la cara de paso de las losas está en z=0.
+# Se tila cada 2.0 en Y o se inclina en X como rampa corta (extremos planos y a paño).
+# root > losas, borde, hierba
+
+def rr(hx, hy, r, n=4) = [(hx - r + r*cos(radians(a)), hy - r + r*sin(radians(a))) for a in linspace(0, 90, n)] + [(-(hx - r) + r*cos(radians(a)), hy - r + r*sin(radians(a))) for a in linspace(90, 180, n)] + [(-(hx - r) + r*cos(radians(a)), -(hy - r) + r*sin(radians(a))) for a in linspace(180, 270, n)] + [(hx - r + r*cos(radians(a)), -(hy - r) + r*sin(radians(a))) for a in linspace(270, 360, n)]
+
+# ---- borde: lecho de tierra con dos estratos (el superior llega a ras de los hombros del camino) ----
+base_sup = extrude2d(rr(0.85, 1.0, 0.24, 5), z0=-0.22, z1=-0.045) | bevel(top_rim, 0.03, segs=2) | mat(color="#d9b48f", roughness=0.9)
+base_inf = extrude2d(rr(0.72, 0.90, 0.28, 5), z0=-0.36, z1=-0.20) | bevel(bottom_rim, 0.06, segs=2) | mat(color="#b98f72", roughness=0.92)
+
+# ---- losas: 8 losas heptagonales en dos tonos, dos columnas y cuatro filas alternas ----
+# La cara superior queda en z=0 y la base se hunde 2,5 cm en el lecho de tierra (z1=-0,045).
+def losa(x, y, r, a) = polygon(7, r, 0.07) | bevel(top_rim, 0.016, segs=2) | scale(1.08, 0.9, 1) | rot(0, 0, a) | move(x, y, -0.035)
+losas_claras = join(losa(-0.33, -0.75, 0.26, 8), [losa(0.33, -0.25, 0.26, -5), losa(-0.33, 0.25, 0.26, 12), losa(0.33, 0.75, 0.26, -10)]) | mat(color="#ece4e6", roughness=0.86)
+losas_oscuras = join(losa(0.33, -0.75, 0.26, -12), [losa(-0.33, -0.25, 0.26, 6), losa(0.33, 0.25, 0.26, 9), losa(-0.33, 0.75, 0.26, -7)]) | mat(color="#e0d3ce", roughness=0.86)
+
+# ---- hierba: matas y florecillas en los hombros de tierra (z0 = -0.045) ----
+def brizna(px, py, tx, ty, h) = cone(0.020, 0.002, h, segs=6) | rot(tx, ty, 0) | move(px, py, -0.045 + h/2 - 0.012)
+def mata(px, py, h, s=1) = join(brizna(px, py, 8*s, 4*s, h), [brizna(px + 0.025*s, py + 0.01, -6*s, 16*s, h*0.8), brizna(px - 0.03*s, py - 0.01, 12*s, -18*s, h*0.9), brizna(px + 0.005*s, py - 0.03, -14*s, -4*s, h*0.7)])
+matas = join(mata(0.73, -0.60, 0.14, 0.9), [mata(0.72, 0.10, 0.12, 0.8), mata(0.74, 0.62, 0.13, 0.85), mata(-0.73, -0.55, 0.13, 0.85), mata(-0.72, -0.05, 0.12, 0.8), mata(-0.73, 0.58, 0.14, 0.9)]) | mat(color="#a8d5a0", roughness=0.8)
+def florcita(px, py, h, s=1) = join(cyl(0.010, h + 0.045, at=(px, py, -0.045 + (h + 0.045)/2), segs=8), [sphere(0.046*s, segs=16) | scale(1.15, 1.15, 0.6) | move(px, py, h - 0.025)])
+flores_rosa = join(florcita(0.71, 0.36, 0.13, 0.95), [florcita(-0.71, -0.30, 0.11, 0.85)]) | mat(color=PINK, roughness=0.7)
+flores_crema = join(florcita(-0.71, 0.28, 0.12, 0.9), [florcita(0.70, -0.32, 0.11, 0.85)]) | mat(color="#fbf1e2", roughness=0.7)
+flores_cielo = join(florcita(0.72, 0.86, 0.10, 0.8), [florcita(-0.72, 0.86, 0.10, 0.8)]) | mat(color=CYAN, roughness=0.7)
+
+group("root/borde", ["base_sup","base_inf"], pivot=(0, 0, 0))
+group("root/losas", ["losas_claras","losas_oscuras"], pivot=(0, 0, 0))
+group("root/hierba", ["matas","flores_rosa","flores_crema","flores_cielo"], pivot=(0, 0, 0))

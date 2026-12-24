@@ -1,0 +1,32 @@
+# Flor metálica: cáliz metálico pastel con 6 pétalos curvos y centro luminoso oculto.
+# Origen en la base del tallo (z=0). tallo_base, nucleo_luz, petalo_01..petalo_06 (pivote en la base de cada pétalo).
+def rotz(pt, a) = (pt[0]*cos(radians(a)) - pt[1]*sin(radians(a)), pt[0]*sin(radians(a)) + pt[1]*cos(radians(a)), pt[2])
+
+tallo_pie = cyl(0.145, 0.045, z0=0.0, segs=40) | bevel(top_rim, 0.018, segs=2) | mat(color="#f3b7cd", metallic=0.35, roughness=0.4, clearcoat=0.3)
+tallo_vastago = cone(0.062, 0.044, 0.40, segs=24) | move(0, 0, 0.20) | mat(color="#cfe0d6", metallic=0.45, roughness=0.38)
+tallo_caliz = cone(0.052, 0.14, 0.16, segs=24) | move(0, 0, 0.455) | mat(color="#cfe0d6", metallic=0.45, roughness=0.38, clearcoat=0.25)
+tallo_aro = torus(0.105, 0.017, at=(0,0,0.405), segs=40) | mgold
+
+nucleo_esfera = sphere(0.07, segs=32) | move(0, 0, 0.60) | mat(color="#ffe9c0", roughness=0.4, emissive=(1.0,0.8,0.52), emission=2.4)
+
+# pétalos: hoja curva modelada en +X y girada 60° por pétalo
+def prow(k, j) = [[(0.105 + 0.075*(j/6) - 0.105*(j/6)*(j/6) - 0.042*u*u), u*(0.012 + 0.092*sin(radians(180*min(1, (j/6)*0.92 + 0.06)))), 0.50 + 0.44*(j/6)] for u in (-1, 0, 1)]
+def pmat_pts(k) = [[rotz(pt, 60*k) for pt in prow(k, j)] for j in range(7)]
+def petal_pts(k) = pmat_pts(k)
+def ppivot(k) = (0.105*cos(radians(60*k)), 0.105*sin(radians(60*k)), 0.50)
+
+petalo_01_tela = sheet(pmat_pts(0), t=0.018) | mat(color="#f3b7cd", metallic=0.35, roughness=0.38, clearcoat=0.35)
+petalo_02_tela = sheet(pmat_pts(1), t=0.018) | mat(color="#efe4e2", metallic=0.45, roughness=0.35, clearcoat=0.35)
+petalo_03_tela = sheet(pmat_pts(2), t=0.018) | mat(color="#f3b7cd", metallic=0.35, roughness=0.38, clearcoat=0.35)
+petalo_04_tela = sheet(pmat_pts(3), t=0.018) | mat(color="#efe4e2", metallic=0.45, roughness=0.35, clearcoat=0.35)
+petalo_05_tela = sheet(pmat_pts(4), t=0.018) | mat(color="#f3b7cd", metallic=0.35, roughness=0.38, clearcoat=0.35)
+petalo_06_tela = sheet(pmat_pts(5), t=0.018) | mat(color="#efe4e2", metallic=0.45, roughness=0.35, clearcoat=0.35)
+
+group("root/tallo_base", ["tallo_pie","tallo_vastago","tallo_caliz","tallo_aro"], pivot=(0, 0, 0))
+group("root/nucleo_luz", ["nucleo_esfera"], pivot=(0, 0, 0.60))
+group("root/petalo_01", ["petalo_01_tela"], pivot=ppivot(0))
+group("root/petalo_02", ["petalo_02_tela"], pivot=ppivot(1))
+group("root/petalo_03", ["petalo_03_tela"], pivot=ppivot(2))
+group("root/petalo_04", ["petalo_04_tela"], pivot=ppivot(3))
+group("root/petalo_05", ["petalo_05_tela"], pivot=ppivot(4))
+group("root/petalo_06", ["petalo_06_tela"], pivot=ppivot(5))

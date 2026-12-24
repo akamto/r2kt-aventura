@@ -1,0 +1,194 @@
+﻿# R2-KT estilizado (blanco mate y rosa pastel). Geometría en metros (alto 0,33); build.mjs escala x5.75.
+# Z arriba, frente hacia -Y. Grupos: root > cuerpo, cabeza_cupula (ojo_luz), patas (pata_izq, pata_der con rueda_*, pata_central con rueda_central).
+R = 0.0625; HD = 0.068; ZD = 0.262; RB = 0.060; ZB0 = 0.112; PT = 0.0012
+def paint_w(p) = p | mat(color=WHITE, roughness=0.80, clearcoat=0.08)
+def paint_p(p) = p | mat(color=PINK, roughness=0.72)
+def paint_s(p) = p | mat(color="#d8d3d0", metallic=0.65, roughness=0.38)
+def paint_d(p) = p | mat(color="#6a5a70", metallic=0.40, roughness=0.50)
+def paint_k(p) = p | mat(color="#33283c", roughness=0.45)
+
+def halfspace(phi, zc) = box(0.4, 0.2, 0.4, at=(0.1*sin(radians(phi)), -0.1*cos(radians(phi)), zc), rot=(0,0,phi))
+def wedge(phi1, phi2, zc) = box(0.4, 0.4, 0.4, at=(0,0,zc)) - halfspace(phi1, zc) - halfspace(phi2+180, zc)
+def dsolid(rr, hh) = revolve([(0, hh)] + [(rr*sin(radians(t)), hh*cos(radians(t))) for t in range(3, 91, 3)], segs=96) | move(0,0,ZD)
+def dpan(phi1, phi2, t1, t2, s0=-0.001, s1=PT) = (dsolid(R+s1, HD+s1) - dsolid(R+s0, HD+s0)) * wedge(phi1-90, phi2-90, ZD+HD*0.5) * box(0.3, 0.3, max(0.0008, HD*(cos(radians(t1))-cos(radians(t2)))), at=(0,0,ZD+HD*0.5*(cos(radians(t1))+cos(radians(t2)))))
+def bpan(phi1, phi2, z1, z2, t0=0.0002, t1=PT) = pipe(RB+t1, RB+t0, z2-z1, at=(0,0,(z1+z2)/2), segs=96) * wedge(phi1-90, phi2-90, (z1+z2)/2)
+def delev(t) = degrees(atan2(cos(radians(t))/HD, sin(radians(t))/R))
+def dput(p, phi, t, sink=0.0015) = p | rot(90-delev(t), 0, phi) | move(R*sin(radians(t))*sin(radians(phi)) - sink*sin(radians(phi))*cos(radians(delev(t))), -R*sin(radians(t))*cos(radians(phi)) + sink*cos(radians(phi))*cos(radians(delev(t))), ZD+HD*cos(radians(t)) - sink*sin(radians(delev(t))))
+def bput(p, phi, z, r=RB+0.0014) = p | rot(90, 0, phi) | move(r*sin(radians(phi)), -r*cos(radians(phi)), z)
+
+# ---------------- cuerpo ----------------
+body = cyl(RB, ZD-ZB0, z0=ZB0, segs=96) | mat(color=WHITE, roughness=0.80, clearcoat=0.08)
+underbody = cyl(RB-0.004, 0.014, z0=ZB0-0.013, segs=64) | paint_d
+skirt = pipe(RB+0.0038, RB-0.005, 0.021, at=(0,0,ZB0+0.0075), segs=96) | mat(color=WHITE, roughness=0.80, clearcoat=0.08)
+skirt_trim = pipe(RB+0.0047, RB+0.001, 0.0032, at=(0,0,ZB0+0.0018), segs=96) | paint_p
+neck = pipe(RB+0.0016, RB-0.004, 0.0075, at=(0,0,ZD-0.0032), segs=96) | paint_d
+
+door = bpan(-16.5,16.5, 0.146,0.250, 0.0002, 0.0013) | mat(color="#fbf6f0", roughness=0.76, clearcoat=0.1)
+door_hinge1 = box(0.0055,0.006,0.015, at=((RB+0.0015)*sin(radians(-17.5)), -(RB+0.0015)*cos(radians(-17.5)), 0.176), rot=(0,0,-107.5)) | paint_s
+door_hinge2 = box(0.0055,0.006,0.015, at=((RB+0.0015)*sin(radians(-17.5)), -(RB+0.0015)*cos(radians(-17.5)), 0.228), rot=(0,0,-107.5)) | paint_s
+slot1 = bpan(-11.6,-8.8, 0.226,0.243, 0.0009, 0.0019) | paint_p
+slot2 = bpan(8.8,11.6, 0.226,0.243, 0.0009, 0.0019) | paint_p
+lock = bput(pipe(0.0068, 0.0040, 0.0045, at=(0,0,0.0010), segs=32) + cyl(0.0042, 0.0030, at=(0,0,0.0022), segs=32), 0, 0.166) | paint_s
+lock_dot = bput(sphere(0.0034, at=(0,0,0.0008)) | scale(1,1,0.6), 0, 0.166) | paint_d
+
+_hpts = [((16*sin(radians(u))**3)*0.00082, (13*cos(radians(u)) - 5*cos(radians(2*u)) - 2*cos(radians(3*u)) - cos(radians(4*u)) + 6)*0.00082) for u in range(0,360,10)]
+heart = extrude2d(_hpts, 0.0062) | rot(90,0,0) | move(0, -(RB-0.0042), 0.203) | mat(color=ROSE, roughness=0.68)
+
+bp1 = bpan(-42,-23, 0.223,0.247) | paint_p
+bp2 = bpan(23,42, 0.223,0.247) | paint_p
+bv1 = bpan(-46,-23, 0.170,0.212) | paint_p
+bv2 = bpan(23,46, 0.170,0.212) | paint_p
+bl11 = bpan(-43.5,-25.5, 0.177,0.182, 0.0010, 0.0019) | paint_s
+bl12 = bpan(-43.5,-25.5, 0.188,0.193, 0.0010, 0.0019) | paint_s
+bl13 = bpan(-43.5,-25.5, 0.199,0.204, 0.0010, 0.0019) | paint_s
+bl21 = bpan(25.5,43.5, 0.177,0.182, 0.0010, 0.0019) | paint_s
+bl22 = bpan(25.5,43.5, 0.188,0.193, 0.0010, 0.0019) | paint_s
+bl23 = bpan(25.5,43.5, 0.199,0.204, 0.0010, 0.0019) | paint_s
+bc1 = bpan(-34,-24, 0.150,0.162) | paint_p
+bc2 = bpan(24,34, 0.150,0.162) | paint_p
+bs1 = bpan(-98,-64, 0.166,0.240) | paint_p
+bs2 = bpan(64,98, 0.166,0.240) | paint_p
+bsl11 = bpan(-94,-68, 0.178,0.184, 0.0010, 0.0019) | paint_s
+bsl12 = bpan(-94,-68, 0.190,0.196, 0.0010, 0.0019) | paint_s
+bsl13 = bpan(-94,-68, 0.202,0.208, 0.0010, 0.0019) | paint_s
+bsl14 = bpan(-94,-68, 0.214,0.220, 0.0010, 0.0019) | paint_s
+bsl21 = bpan(68,94, 0.178,0.184, 0.0010, 0.0019) | paint_s
+bsl22 = bpan(68,94, 0.190,0.196, 0.0010, 0.0019) | paint_s
+bsl23 = bpan(68,94, 0.202,0.208, 0.0010, 0.0019) | paint_s
+bsl24 = bpan(68,94, 0.214,0.220, 0.0010, 0.0019) | paint_s
+br1 = bpan(-154,-126, 0.160,0.240) | paint_p
+br2 = bpan(126,154, 0.160,0.240) | paint_p
+br3 = bpan(160,200, 0.170,0.246) | paint_p
+brvent = bpan(168,192, 0.176,0.206, 0.0008, 0.0019) | mat(color="#3a2f45", roughness=0.5, metallic=0.2)
+brl1 = bpan(170,190, 0.182,0.186, 0.0014, 0.0023) | paint_s
+brl2 = bpan(170,190, 0.190,0.194, 0.0014, 0.0023) | paint_s
+brl3 = bpan(170,190, 0.198,0.202, 0.0014, 0.0023) | paint_s
+
+# ---------------- cúpula ----------------
+dome = dsolid(R, HD) | smooth(angle=30) | mat(color="#cfc9c6", metallic=0.55, roughness=0.42)
+dome_ring = pipe(R+0.0022, R-0.0015, 0.0078, at=(0,0,ZD+0.0030), segs=96) | bevel(top_rim, 0.0012, segs=2) | paint_s
+dome_ring_trim = torus(R+0.0023, 0.0009, at=(0,0,ZD+0.0010), segs=96) | mat(color=ROSE, roughness=0.62)
+
+dc1 = dpan(-155,-115, 9,28) | paint_p
+dc2 = dpan(-95,-55, 10,31) | paint_p
+dc3 = dpan(-35,5, 10,31) | paint_p
+dc4 = dpan(25,65, 10,31) | paint_p
+dc5 = dpan(85,125, 10,31) | paint_p
+dc6 = dpan(145,185, 10,31) | paint_p
+dm1 = dpan(-82,-52, 40,76) | paint_p
+dm2 = dpan(28,62, 42,76) | paint_p
+dm3 = dpan(-128,-98, 42,76) | paint_p
+dm4 = dpan(98,128, 42,76) | paint_p
+dm5 = dpan(-160,-134, 44,74) | paint_p
+dm6 = dpan(134,160, 44,74) | paint_p
+dm7 = dpan(162,198, 38,74) | paint_p
+
+rd_frame = dpan(164,196, 54,72, 0.0006, 0.0019) | paint_s
+rd_screen = dpan(166.5,193.5, 56,70, 0.0015, 0.0025) | mat(color="#3a3244", roughness=0.3, clearcoat=0.4)
+rd_bar1 = dpan(169,191, 58.2,59.4, 0.0022, 0.0030) | mat(color="#ffe2a6", roughness=0.35, emissive=(1.0,0.78,0.42), emission=1.6)
+rd_bar2 = dpan(169,191, 61.8,63.0, 0.0022, 0.0030) | mat(color="#bfeaff", roughness=0.35, emissive=(0.55,0.82,1.0), emission=1.6)
+rd_bar3 = dpan(169,191, 65.4,66.6, 0.0022, 0.0030) | mat(color="#ffc4d8", roughness=0.35, emissive=(1.0,0.6,0.76), emission=1.6)
+
+# detalles frontales de la cúpula
+_eye_house_raw = pipe(0.0115, 0.0088, 0.0105, at=(0,0,0.0030), segs=48) + torus(0.0096, 0.0019, at=(0,0,0.0088), segs=48)
+eye_house = dput(_eye_house_raw, -7, 44, 0.0022) | paint_s
+eye_glint = dput(sphere(0.0018) | move(0.0030,-0.0028,0.0121), -7, 44, 0.0022) | mat(color="#fff4f8", roughness=0.2, emissive=(1,0.92,0.96), emission=1.2)
+_holo_raw = pipe(0.0064, 0.0048, 0.0085, at=(0,0,0.0028), segs=40) + torus(0.0060, 0.0014, at=(0,0,0.0076), segs=40)
+holo_house = dput(_holo_raw, 13, 55, 0.0020) | paint_s
+holo_lens = dput(sphere(0.0044, segs=32) | scale(1,1,0.6) | move(0,0,0.0074), 13, 55, 0.0020) | mat(color="#bfe4ff", roughness=0.2, emissive=(0.55,0.78,1.0), emission=1.1)
+psi_bezel = dput(pipe(0.0038, 0.0025, 0.0042, at=(0,0,0.0012), segs=32) + torus(0.0032, 0.0008, at=(0,0,0.0034), segs=32), 2, 60, 0.0016) | paint_s
+psi_lens = dput(sphere(0.0027, segs=32) | scale(1,1,0.65) | move(0,0,0.0032), 2, 60, 0.0016) | mat(color="#ffc0d0", roughness=0.3, emissive=(1.0,0.45,0.58), emission=1.8)
+
+fldf1 = dpan(-47.8,-38.2, 50.4,63.6, 0.0006, 0.0019) | paint_s
+fldf2 = dpan(-36.3,-26.7, 50.4,63.6, 0.0006, 0.0019) | paint_s
+flds1 = dpan(-46.6,-39.4, 52.4,61.6, 0.0015, 0.0025) | mat(color="#3a3244", roughness=0.3, clearcoat=0.4)
+flds2 = dpan(-35.1,-27.9, 52.4,61.6, 0.0015, 0.0025) | mat(color="#3a3244", roughness=0.3, clearcoat=0.4)
+fldb11 = dpan(-45.8,-40.2, 53.6,54.7, 0.0022, 0.0030) | mat(color="#bfeaff", roughness=0.35, emissive=(0.55,0.82,1.0), emission=1.6)
+fldb12 = dpan(-45.8,-40.2, 56.5,57.6, 0.0022, 0.0030) | mat(color="#e6f4ff", roughness=0.35, emissive=(0.8,0.9,1.0), emission=1.6)
+fldb13 = dpan(-45.8,-40.2, 59.4,60.5, 0.0022, 0.0030) | mat(color="#bfeaff", roughness=0.35, emissive=(0.55,0.82,1.0), emission=1.6)
+fldb21 = dpan(-34.3,-28.7, 53.6,54.7, 0.0022, 0.0030) | mat(color="#bfeaff", roughness=0.35, emissive=(0.55,0.82,1.0), emission=1.6)
+fldb22 = dpan(-34.3,-28.7, 56.5,57.6, 0.0022, 0.0030) | mat(color="#e6f4ff", roughness=0.35, emissive=(0.8,0.9,1.0), emission=1.6)
+fldb23 = dpan(-34.3,-28.7, 59.4,60.5, 0.0022, 0.0030) | mat(color="#bfeaff", roughness=0.35, emissive=(0.55,0.82,1.0), emission=1.6)
+db1 = dput(pipe(0.0034, 0.0024, 0.004, at=(0,0,0.0012), segs=32), -20, 78, 0.0016) | paint_s
+db2 = dput(pipe(0.0034, 0.0024, 0.004, at=(0,0,0.0012), segs=32), 24, 78, 0.0016) | paint_s
+db3 = dput(pipe(0.0034, 0.0024, 0.004, at=(0,0,0.0012), segs=32), 156, 78, 0.0016) | paint_s
+db4 = dput(pipe(0.0034, 0.0024, 0.004, at=(0,0,0.0012), segs=32), -160, 78, 0.0016) | paint_s
+
+# ojo_luz: lente emisiva rosa suave (malla independiente)
+ojo_lente = dput(sphere(0.0086, segs=48) | scale(1,1,0.55) | move(0,0,0.0078), -7, 44, 0.0022) | mat(color="#ffd0e2", roughness=0.35, emissive=(1.0, 0.66, 0.82), emission=2.4)
+
+# ---------------- patas laterales ----------------
+def xplate(pts, x0, th, bev=0.003, bs=3) = extrude2d(pts, th) | bevel(vertical, bev, segs=bs) | rot(90,0,90) | move(x0,0,0)
+_legpts = [(-0.028,0.188),(-0.030,0.200),(-0.026,0.213),(-0.014,0.223),(0.002,0.227),(0.017,0.225),(0.028,0.218),(0.033,0.208),(0.034,0.196),(0.032,0.180),(0.029,0.150),(0.027,0.115),(0.025,0.085),(0.023,0.064),(0.018,0.050),(0.008,0.041),(-0.004,0.037),(-0.015,0.038),(-0.024,0.045),(-0.029,0.057),(-0.031,0.075),(-0.031,0.100),(-0.031,0.130),(-0.030,0.160)]
+_bcov_pts = [(-0.022,0.082),(-0.021,0.118),(-0.015,0.137),(-0.002,0.146),(0.011,0.143),(0.019,0.130),(0.022,0.100),(0.021,0.078),(0.012,0.070),(-0.008,0.069),(-0.018,0.073)]
+_strut_pts = [(-0.011,0.153),(0.011,0.153),(0.010,0.190),(-0.010,0.190)]
+_footpts = [(-0.070,0.000),(-0.0735,0.006),(-0.0710,0.016),(-0.0620,0.025),(-0.0460,0.031),(-0.0280,0.039),(-0.0100,0.045),(0.0040,0.0475),(0.0160,0.044),(0.0260,0.037),(0.0320,0.026),(0.0340,0.013),(0.0330,0.000)]
+_adA = [(-0.060,0.012),(-0.052,0.024),(-0.036,0.030),(-0.026,0.027),(-0.038,0.020),(-0.050,0.010)]
+_adB = [(0.010,0.012),(0.010,0.033),(0.019,0.033),(0.019,0.012)]
+
+# lado izquierdo (+X = izquierda del droide, mirando al frente)
+leg_shell_i = xplate(_legpts, 0.0625, 0.021, 0.0035, 3) | mat(color=WHITE, roughness=0.80, clearcoat=0.08)
+booster_cover_i = xplate(_bcov_pts, 0.0830, 0.0042, 0.0014, 2) | paint_p
+leg_strut_i = xplate(_strut_pts, 0.0830, 0.0026, 0.0012, 2) | paint_s
+shoulder_hub_i = cyl(0.024, 0.010, axis=x, at=(0.0865,0,0.204), segs=64) | mat(color="#b9b0b4", metallic=0.6, roughness=0.42)
+shoulder_ring_i = torus(0.0235, 0.0022, segs=64) | rot(0,90,0) | move(0.0918,0,0.204) | paint_s
+shoulder_cap_i = cyl(0.0118, 0.004, axis=x, at=(0.0940,0,0.204), segs=48) | paint_s
+shoulder_bolt_i = torus(0.0082, 0.0011, segs=48) | rot(0,90,0) | move(0.0960,0,0.204) | paint_d
+shoulder_button_i = cyl(0.0058, 0.0035, axis=x, at=(0.0960,-0.004,0.1915), segs=40) | mat(color="#f6a5c4", roughness=0.6, emissive=(1.0,0.6,0.76), emission=0.5)
+ankle_cyl_i = cyl(0.015, 0.030, axis=x, at=(0.075,0.004,0.045), segs=48) | paint_d
+ankle_cap_i = torus(0.0115, 0.0016, segs=48) | rot(0,90,0) | move(0.0905,0.004,0.045) | paint_s
+ankle_cap2_i = cyl(0.0085, 0.003, axis=x, at=(0.0915,0.004,0.045), segs=48) | paint_d
+ankle_bracelet_i = box(0.027, 0.048, 0.009, at=(0.074,0.004,0.065)) | bevel(vertical, 0.0035, segs=2) | paint_d
+foot_shell_i = xplate(_footpts, 0.055, 0.038, 0.006, 3) | mat(color=WHITE, roughness=0.80, clearcoat=0.08)
+foot_adorno_a_i = xplate(_adA, 0.0925, 0.0032, 0.0010, 2) | paint_p
+foot_adorno_b_i = xplate(_adB, 0.0925, 0.0032, 0.0010, 2) | paint_p
+rueda_izq_llanta = cyl(0.0145, 0.008, axis=x, at=(0.0955,-0.004,0.017), segs=48) | mat(color="#3b3344", roughness=0.75)
+rueda_izq_buje = cyl(0.0065, 0.011, axis=x, at=(0.0955,-0.004,0.017), segs=32) | paint_s
+
+# lado derecho (-X = derecha del droide): copia reflejada en X
+leg_shell_d = flip(xplate(_legpts, 0.0625, 0.021, 0.0035, 3)) | mat(color=WHITE, roughness=0.80, clearcoat=0.08)
+booster_cover_d = flip(xplate(_bcov_pts, 0.0830, 0.0042, 0.0014, 2)) | paint_p
+leg_strut_d = flip(xplate(_strut_pts, 0.0830, 0.0026, 0.0012, 2)) | paint_s
+shoulder_hub_d = flip(cyl(0.024, 0.010, axis=x, at=(0.0865,0,0.204), segs=64)) | mat(color="#b9b0b4", metallic=0.6, roughness=0.42)
+shoulder_ring_d = flip(torus(0.0235, 0.0022, segs=64) | rot(0,90,0) | move(0.0918,0,0.204)) | paint_s
+shoulder_cap_d = flip(cyl(0.0118, 0.004, axis=x, at=(0.0940,0,0.204), segs=48)) | paint_s
+shoulder_bolt_d = flip(torus(0.0082, 0.0011, segs=48) | rot(0,90,0) | move(0.0960,0,0.204)) | paint_d
+shoulder_button_d = flip(cyl(0.0058, 0.0035, axis=x, at=(0.0960,-0.004,0.1915), segs=40)) | mat(color="#f6a5c4", roughness=0.6, emissive=(1.0,0.6,0.76), emission=0.5)
+ankle_cyl_d = flip(cyl(0.015, 0.030, axis=x, at=(0.075,0.004,0.045), segs=48)) | paint_d
+ankle_cap_d = flip(torus(0.0115, 0.0016, segs=48) | rot(0,90,0) | move(0.0905,0.004,0.045)) | paint_s
+ankle_cap2_d = flip(cyl(0.0085, 0.003, axis=x, at=(0.0915,0.004,0.045), segs=48)) | paint_d
+ankle_bracelet_d = flip(box(0.027, 0.048, 0.009, at=(0.074,0.004,0.065)) | bevel(vertical, 0.0035, segs=2)) | paint_d
+foot_shell_d = flip(xplate(_footpts, 0.055, 0.038, 0.006, 3)) | mat(color=WHITE, roughness=0.80, clearcoat=0.08)
+foot_adorno_a_d = flip(xplate(_adA, 0.0925, 0.0032, 0.0010, 2)) | paint_p
+foot_adorno_b_d = flip(xplate(_adB, 0.0925, 0.0032, 0.0010, 2)) | paint_p
+rueda_der_llanta = flip(cyl(0.0145, 0.008, axis=x, at=(0.0955,-0.004,0.017), segs=48)) | mat(color="#3b3344", roughness=0.75)
+rueda_der_buje = flip(cyl(0.0065, 0.011, axis=x, at=(0.0955,-0.004,0.017), segs=32)) | paint_s
+
+# ---------------- pata central ----------------
+_cfootpts = [(-0.078,0.000),(-0.080,0.006),(-0.077,0.017),(-0.067,0.026),(-0.050,0.033),(-0.030,0.040),(-0.010,0.046),(0.006,0.048),(0.020,0.044),(0.030,0.035),(0.036,0.022),(0.038,0.008),(0.037,0.000)]
+center_foot = xplate(_cfootpts, -0.018, 0.036, 0.0055, 3) - cyl(0.0228, 0.05, axis=x, at=(0,-0.006,0.0215), segs=48) | mat(color=WHITE, roughness=0.80, clearcoat=0.08)
+center_tire = cyl(0.0212, 0.016, axis=x, at=(0,-0.006,0.0212), segs=48) | mat(color="#3b3344", roughness=0.75)
+center_hub = cyl(0.0125, 0.021, axis=x, at=(0,-0.006,0.0212), segs=48) | paint_s
+center_hub_boss = cyl(0.0065, 0.0245, axis=x, at=(0,-0.006,0.0212), segs=32) | paint_d
+center_adorno_a = extrude2d(_adA, 0.0028) | bevel(vertical, 0.0009, segs=2) | rot(90,0,90) | move(0.0175,0,0) | mirror(x) | move(0,-0.002,0) | paint_p
+center_adorno_b = extrude2d(_adB, 0.0028) | bevel(vertical, 0.0009, segs=2) | rot(90,0,90) | move(0.0175,0,0) | mirror(x) | move(0,-0.002,0) | paint_p
+center_ankle_cyl = cyl(0.0125, 0.044, axis=x, at=(0,0.002,0.049), segs=48) | paint_d
+center_ankle_caps = cyl(0.0075, 0.003, axis=x, at=(0.023,0.002,0.049), segs=32) | mirror(x) | paint_s
+center_bracelet = box(0.041, 0.031, 0.008, at=(0,0.002,0.056)) | bevel(vertical, 0.003, segs=2) | paint_d
+center_column = box(0.028, 0.040, 0.078, at=(0,0.002,0.089)) | bevel(vertical, 0.006, segs=3) | mat(color=WHITE, roughness=0.80, clearcoat=0.08)
+center_collar = box(0.034, 0.047, 0.008, at=(0,0.002,0.107)) | bevel(vertical, 0.004, segs=2) | paint_d
+center_plate = box(0.011, 0.0038, 0.024, at=(0,-0.0185,0.090)) | bevel(vertical, 0.0013, segs=2) | paint_p
+center_hose = cyl(0.0032, 0.060, at=(-0.0072,-0.0165,0.084), segs=24) | mirror(x) | paint_d
+
+# ---------------- jerarquía de nodos ----------------
+group("root/cabeza_cupula/ojo_luz", ["ojo_lente"], pivot=(-0.0053, -0.0430, 0.3110))
+group("root/cabeza_cupula", ["dome","dome_ring","dome_ring_trim","dc1","dc2","dc3","dc4","dc5","dc6","dm1","dm2","dm3","dm4","dm5","dm6","dm7","rd_frame","rd_screen","rd_bar1","rd_bar2","rd_bar3","eye_house","eye_glint","holo_house","holo_lens","psi_bezel","psi_lens","fldf1","fldf2","flds1","flds2","fldb11","fldb12","fldb13","fldb21","fldb22","fldb23","db1","db2","db3","db4"], pivot=(0, 0, ZD))
+group("root/cuerpo", ["body","underbody","skirt","skirt_trim","neck","door","door_hinge1","door_hinge2","slot1","slot2","lock","lock_dot","heart","bp1","bp2","bv1","bv2","bl11","bl12","bl13","bl21","bl22","bl23","bc1","bc2","bs1","bs2","bsl11","bsl12","bsl13","bsl14","bsl21","bsl22","bsl23","bsl24","br1","br2","br3","brvent","brl1","brl2","brl3"], pivot=(0, 0, ZB0))
+
+group("root/patas/pata_izq/rueda_izq", ["rueda_izq_llanta","rueda_izq_buje"], pivot=(0.0955, -0.004, 0.017))
+group("root/patas/pata_izq", ["leg_shell_i","booster_cover_i","leg_strut_i","shoulder_hub_i","shoulder_ring_i","shoulder_cap_i","shoulder_bolt_i","shoulder_button_i","ankle_cyl_i","ankle_cap_i","ankle_cap2_i","ankle_bracelet_i","foot_shell_i","foot_adorno_a_i","foot_adorno_b_i"], pivot=(0.0865, 0, 0.204))
+group("root/patas/pata_der/rueda_der", ["rueda_der_llanta","rueda_der_buje"], pivot=(-0.0955, -0.004, 0.017))
+group("root/patas/pata_der", ["leg_shell_d","booster_cover_d","leg_strut_d","shoulder_hub_d","shoulder_ring_d","shoulder_cap_d","shoulder_bolt_d","shoulder_button_d","ankle_cyl_d","ankle_cap_d","ankle_cap2_d","ankle_bracelet_d","foot_shell_d","foot_adorno_a_d","foot_adorno_b_d"], pivot=(-0.0865, 0, 0.204))
+group("root/patas/pata_central/rueda_central", ["center_tire","center_hub","center_hub_boss"], pivot=(0, -0.006, 0.0212))
+group("root/patas/pata_central", ["center_foot","center_adorno_a","center_adorno_b","center_ankle_cyl","center_ankle_caps","center_bracelet","center_column","center_collar","center_plate","center_hose"], pivot=(0, 0, 0.112))
+

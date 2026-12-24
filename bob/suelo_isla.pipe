@@ -1,0 +1,19 @@
+﻿# Loseta de isla flotante: hexágono de hierba pastel sobre borde de tierra y roca facetada.
+# Origen en el centro de la cara superior (z=0). La hierba ocupa z 0..0.10; la roca baja hasta z=-1.08.
+grass = polygon(6, 1.64, 0.10) | bevel(top_rim, 0.04, segs=3) | move(0, 0, 0.05) | mat(color="#bfe3b0", roughness=0.86)
+grass_hilo = polygon(6, 1.50, 0.012) | move(0, 0, 0.103) | mat(color="#cdebbf", roughness=0.86)
+tierra = polygon(6, 1.76, 0.22) | bevel(top_rim, 0.05, segs=2) | move(0, 0, -0.095) | mat(color="#d9b48f", roughness=0.9)
+_roca_prof = [(0,-1.05),(0.34,-0.95),(0.62,-0.80),(0.95,-0.63),(1.25,-0.46),(1.52,-0.30),(1.70,-0.20),(1.66,-0.17)]
+roca = revolve(_roca_prof, segs=9) | flat() | mat(color="#a99cb8", roughness=0.92)
+roca_nervio = revolve([(0,-1.08),(0.20,-1.0),(0.42,-0.88),(0.60,-0.80),(0.0,-0.78)], segs=5) | flat() | mat(color="#9688a8", roughness=0.92)
+
+# detalles: flores y piedritas sobre la hierba
+def capullo(px, py, h, c, s=1) = cyl(0.010, h, at=(px, py, 0.10 + h/2), segs=8) + (sphere(0.042*s, segs=18) | scale(1, 1, 0.7) | move(px, py, 0.10 + h + 0.02*s))
+flores = join(capullo(0.55, -0.35, 0.10, PINK), [capullo(-0.62, -0.18, 0.12, WHITE), capullo(-0.30, 0.58, 0.09, PINK), capullo(0.22, 0.72, 0.11, CYAN), capullo(-0.90, 0.30, 0.08, "#f6c46a"), capullo(0.90, 0.42, 0.09, WHITE, 0.85), capullo(0.05, -0.78, 0.10, PINK, 0.9)]) | mat(color=PINK, roughness=0.7)
+piedritas = join(sphere(0.085, segs=16) | scale(1.2, 1.0, 0.55) | move(0.92, 0.28, 0.12), [sphere(0.06, segs=14) | scale(1.2, 1.0, 0.6) | move(0.72, 0.50, 0.115), sphere(0.05, segs=14) | scale(1.1, 1.0, 0.6) | move(-0.18, -0.86, 0.115), sphere(0.07, segs=14) | scale(1.2, 1.0, 0.55) | move(1.08, 0.06, 0.11)]) | mat(color="#e6dde6", roughness=0.85)
+
+group("root/loseta", ["grass","grass_hilo"], pivot=(0, 0, 0))
+group("root/borde_tierra", ["tierra"], pivot=(0, 0, 0))
+group("root/roca_base", ["roca","roca_nervio"], pivot=(0, 0, 0))
+group("root/detalles", ["flores","piedritas"], pivot=(0, 0, 0))
+

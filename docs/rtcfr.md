@@ -1,0 +1,312 @@
+# Bitácora RTCFR · La bitácora rosa de R2-KT
+
+Registra aquí las decisiones, versiones, pruebas y mejoras del proyecto. Duplica el bloque de la fase que corresponda por cada iteración y conserva las entradas anteriores.
+
+## Fase 1. Planteamiento
+
+### Objetivo y alcance
+
+Crear **La bitácora rosa de R2-KT**, una aventura interactiva 3D de cuatro actos y tres decisiones reales. El público infantil acompaña a R2-KT por un mapa en estrella, reúne recuerdos y decide cómo compartirlos en la Feria de las Luces. El ciclo de juego consiste en explorar, elegir, realizar una pequeña acción y ver su efecto en el mundo y en la bitácora.
+
+**Referencia del reto.** El PDF *Cuéntame, R2-KT*, pp. 1–3, establece un prototipo comprobable con R2-KT como protagonista, una personalidad reconocible, al menos dos escenas, al menos una decisión que modifica lo que ocurre y un tono apto para la infancia. También pide documentar la evolución en cinco fases. Los cuatro actos, las tres decisiones y la compatibilidad con ratón, teclado y toque son compromisos del diseño de este proyecto.
+
+### Tecnología y asistencia de IA
+
+- **Three.js** para la escena, cámara, interacción 3D y lógica de la aventura en el navegador. La primera versión jugable se construirá con primitivas para comprobar escala, recorridos y consecuencias de las decisiones.
+- **Blender** para modelar y, cuando corresponda, animar los recursos de producción. Los modelos llegarán a Three.js como `.glb` una vez validados los recorridos y puntos de interacción del blockout.
+- **Web, móvil y PC.** El mismo prototipo web admitirá toque en móvil y ratón y teclado en PC. La interfaz se adaptará a pantallas estrechas, con opciones alcanzables, foco visible y acciones principales disponibles con cada forma de entrada.
+- **Codex u OpenCode** como asistentes para planificar, generar y revisar código, historia y recursos 3D. Skills previstas: `majidmanzarpour/threejs-game-skills`, las skills de Blender de `EL4CTEO/blender-skills`, [r2kt-lore-guard](../.agents/skills/r2kt-lore-guard/SKILL.md) y [rtcfr-log](../.agents/skills/rtcfr-log/SKILL.md). El equipo revisará las propuestas y decidirá qué incorporar.
+
+### Ficha de R2-KT
+
+R2-KT es curiosa, cariñosa y ordenada. Habla con frases cortas y cálidas, intercaladas con pitidos escritos como «bip-brrr» o «tu-lu». Le gusta coleccionar pegatinas y ordenar cables por colores. Su cúpula gira cuando se sorprende y se inclina para saludar. Invita a explorar, comenta lo que cambia y celebra las elecciones con el mismo cariño. Una línea de referencia para su voz es «Tu-lu. Hay sitio para otra pegatina».
+
+### Mapa en estrella
+
+```text
+                               Invernadero de Linternas
+                                          │
+Puente de los Ecos ──────────────── Taller/Plaza ───────────── Claro de la Cometa
+                                          │
+                                       Mirador
+```
+
+El Taller/Plaza es el punto de partida y el centro de los cuatro caminos. El Invernadero y el Puente son rutas alternativas de la primera decisión. El Claro acoge la segunda decisión. El Mirador es el lugar de la Feria y de su desenlace. Las etapas se encadenan pasando por la plaza, con un hito y una indicación en texto en cada camino.
+
+### Actos y consecuencias jugables
+
+| Acto | Lugar y acción | Decisión y consecuencia |
+| --- | --- | --- |
+| 1. Abrir la bitácora | Taller/Plaza. R2-KT saluda, presenta la bitácora y muestra los caminos. Un primer gesto guiado enseña a interactuar. | La introducción prepara el recorrido. |
+| 2. Elegir un camino | La plaza ofrece el Invernadero de Linternas y el Puente de los Ecos. | **Decisión 1.** En el Invernadero se encienden faroles por símbolos y se obtiene una pegatina de linterna. En el Puente se repite una secuencia visual de ecos y se obtiene una pegatina de onda. Cambian la escena, la actividad y el recuerdo. |
+| 3. Visitar el Claro | En el Claro, R2-KT encuentra una cometa en su soporte, lista para una pequeña demostración. | **Decisión 2.** Si ayudas, ajustas sus cintas y en la Feria aparece la cometa con ellas desplegadas. Si sigues hacia el Mirador, la cometa permanece en su soporte y la Feria muestra un molinillo en su lugar. Las dos opciones permiten continuar. |
+| 4. Celebrar la Feria de las Luces | En el Mirador, R2-KT invita a elegir el cierre de la bitácora. | **Decisión 3.** Constelación permite unir estrellas en el cielo. Carnaval activa una ronda de faroles por la plaza, visible desde el Mirador. Susurro permite encender una luz junto a R2-KT y contemplar el Mirador. Cada final tiene su propia interacción, puesta en escena y página de cierre. |
+
+Las consecuencias concretas de la tabla son el diseño inicial propuesto para el blockout. La pegatina de la ruta y el resultado del Claro se conservan hasta el desenlace. Los tres finales están disponibles con cualquier combinación previa.
+
+### Filtro de seguridad
+
+Mantener un tono estrictamente amable e infantil, sin miedo, peligro angustiante, referencias explícitas a enfermedades ni promesas de curación. Aplicar el filtro a diálogos, retos, imágenes, sonidos, animaciones y finales. La aventura avanza sin castigos ni presión de tiempo. Cada elección es válida y deja una huella distinta en la celebración.
+
+### Primer prompt (v1) · Blockout jugable
+
+Preparado en el Paso 0 para ejecutarlo en la Fase 2.
+
+```text
+Crea la primera versión jugable de «La bitácora rosa de R2-KT» en el espacio de trabajo. Usa Three.js puro para la escena y JavaScript, HTML y CSS para el juego y la interfaz. Construye el mundo y la representación provisional de R2-KT solo con primitivas y materiales simples. Deja Blender y los archivos .glb para después de comprobar el recorrido. La prioridad es poder jugar de principio a fin y observar las consecuencias de cada elección.
+
+Construye un mapa en estrella con Taller/Plaza en el centro y cuatro caminos señalizados hacia el Invernadero de Linternas, el Puente de los Ecos, el Claro de la Cometa y el Mirador. Haz que el personaje y los puntos interactivos sean fáciles de localizar con una cámara estable. Usa referencias de forma y etiquetas visibles para distinguir destinos y acciones.
+
+1. Taller/Plaza. R2-KT se inclina al saludar, abre la bitácora y enseña una interacción sencilla. Usa frases cortas y cálidas con pitidos escritos como «bip-brrr» o «tu-lu». Muestra su afición por las pegatinas y los cables ordenados por colores. Haz que gire la cúpula en un momento de sorpresa amable.
+2. Primera decisión. Deja elegir entre el Invernadero y el Puente. En el Invernadero, el jugador enciende faroles identificados con símbolos y recibe una pegatina de linterna. En el Puente, repite una secuencia visual de ecos y recibe una pegatina de onda. Guarda la ruta y la pegatina, y guía el regreso a la plaza.
+3. Segunda decisión. En el Claro, permite ayudar a ajustar las cintas de la Cometa o seguir hacia el Mirador. Guarda la elección. Al llegar a la Feria se verá la cometa con sus cintas desplegadas si el jugador ayudó, o un molinillo si siguió su camino. Haz que ambas rutas sean seguras y que la plaza guíe el paso al Mirador.
+4. Tercera decisión. En la Feria de las Luces, ofrece Constelación, Carnaval y Susurro. Implementa una interacción y un cierre distintos: unir estrellas, activar la ronda de faroles y encender una luz tranquila, respectivamente. Muestra en la bitácora la pegatina de ruta, el resultado del Claro y el final elegido. Habilita los tres finales con cualquier combinación previa y ofrece reiniciar al terminar.
+
+Implementa las mismas acciones de desplazamiento, interacción y selección en PC con ratón y teclado y en móvil con toque. Usa controles visibles, texto legible, foco visible y botones que funcionen también sin hover. Mantén las señales importantes en texto o forma además de cualquier color. Adapta el tamaño del lienzo y de la interfaz a pantallas estrechas.
+
+Mantén un ambiente amable y apto para la infancia. No incluyas miedo, peligro angustiante, referencias explícitas a enfermedades ni promesas de curación. Evita penalizar o culpabilizar a quien decide continuar sin ayudar.
+
+Entrega el prototipo ejecutable y los pasos para iniciarlo localmente. Comprueba que ambas rutas del acto 2 tienen actividades y pegatinas distintas, que las dos opciones del Claro cambian el elemento visible de la Feria y que los tres finales tienen su interacción y cierre propios. Comprueba el recorrido con toque, ratón y teclado, y que reiniciar vuelve al Taller/Plaza con las elecciones en blanco. Indica qué pruebas pudiste ejecutar y cuáles quedaron pendientes. Registra el prompt y el resultado en la bitácora RTCFR.
+```
+
+### Registro del Paso 0
+
+- **Fase** — Planteamiento.
+- **Prompt principal empleado** — Encargo de preparar el Paso 0 con las dos skills locales, la bitácora de cinco fases y un primer prompt para generar el blockout jugable.
+- **Resultado obtenido** — Quedan definidos el alcance, la personalidad, el mapa, el flujo de los cuatro actos, las consecuencias y los criterios de prueba. Se crean las skills de revisión y registro y se deja preparado el prompt v1.
+- **Aceptado y por qué** — Hub en estrella para orientar el recorrido, tres decisiones con consecuencias visibles para comprobar la agencia y un blockout de primitivas para validar la jugabilidad antes de modelar.
+- **Descartado y por qué** — Las bifurcaciones que solo cambian una línea de diálogo quedan fuera del diseño porque la elección debe afectar lo que ocurre. El modelado de producción se reserva para después del blockout para poder cambiar recorridos a bajo coste.
+- **Errores detectados** — Sin incidencias de ejecución registradas en esta fase. La jugabilidad y la compatibilidad siguen pendientes de prueba.
+- **Mejoras aplicadas** — El plan concreta qué cambia en cada rama, cómo se conserva hasta el final y cómo comprobarlo con toque, ratón y teclado.
+
+## Fase 2. Primera versión
+
+Guarda el prompt empleado y vincula la primera versión generada. Describe qué partes se pueden jugar o revisar.
+
+### Paso 1 · Blockout jugable v1
+
+- **Fase** — Primera versión.
+- **Prompt principal empleado** — «Ejecuta el Paso 1 (Fase 2 de RTCFR: Primera versión / blockout 3D jugable en Three.js puro) para "La bitácora rosa de R2-KT"». La especificación del Paso 1 actualiza el prompt v1 de la fase anterior con esta distribución y recorrido: Taller en el centro, Invernadero al oeste, Puente al este, Claro al sur y Mirador al norte. Despertar la brújula, elegir primero Invernadero o Puente, completar ambos puzles, elegir si ayudar a la Cometa, enfocar el telescopio, calibrar el faro y cerrar la Feria en la plaza. Hacer jugables las tres piezas y los tres finales mediante teclado, ratón y toque, con primitivas y diálogos amables. Al cerrar el trabajo, aplicar `r2kt-lore-guard` y registrar el resultado con `rtcfr-log`.
+- **Resultado obtenido** — Se crearon [index.html](../index.html), [src/main.js](../src/main.js), [src/world.js](../src/world.js), [src/r2kt.js](../src/r2kt.js) y [src/story.js](../src/story.js), además de los MP3 locales en [assets/audio](../assets/audio). Las dos rutas aportan el Sol de papel y el Eco de cristal en el orden elegido. El telescopio entrega la Brisa de tinta. La brújula, la bitácora y la Feria reflejan el progreso y el desenlace.
+- **Aceptado y por qué** — Se recorren ambas rutas. La primera elección cambia el destino, el diálogo y la pista inicial. Liberar dos cintas desbloquea una compañera 3D, ilumina marcas del Mirador y reduce de tres a uno los ajustes iniciales del telescopio. Seguir directo mantiene disponible el enfoque completo y la Cometa se reúne con R2-KT en la Feria. Calibrar el faro elige entre un mapa estelar, confeti con banderines o farolillos flotantes, con luz, pista de audio y reacción propias.
+- **Descartado y por qué** — La presión por llegar a tiempo se descartó para conservar un ritmo tranquilo y elecciones sin culpa. El modelado de producción se reserva para una fase posterior. La v1 usa superficies transitables simples y un ascenso continuo para comprobar el recorrido.
+- **Errores detectados** — La primera toma de efectos contenía dos golpes de campana claramente utilizables. El tercer golpe se generó aparte y se verificó la decodificación de los archivos exportados.
+- **Mejoras aplicadas** — Se añadió un patrón de campanas visible y rotulado, botones equivalentes a los objetos del mapa, foco visible, piezas identificadas por nombre y símbolo, y reinicio completo de las elecciones. Los sonidos son opcionales mediante un control de la interfaz.
+
+### Pack de assets 3D estilizado v2
+
+- **Fase** — Primera versión.
+- **Prompt principal empleado** — Encargo del pack completo de 20 `.glb` para «La bitácora rosa de R2-KT»: personajes (`r2kt`, `cometa_companero`), coleccionables (`fragmento_sol`, `fragmento_eco`, `fragmento_brisa`), props interactivos (`brujula_cristal`, `reflector_espejo`, `flor_metalica`, `campana_eco`, `telescopio`, `faro_central`) y entorno (`suelo_isla`, `sendero_piedra`, `puente_madera`, `arbol_estilizado`, `arbusto`, `farolillo`, `banco_madera`, `mesa_taller`, `banderines`), cada uno con jerarquía de nodos nombrada, materiales y proporciones coherentes, y los clips de animación embebidos indicados. R2-KT pasa a «blanco mate y rosa pastel» con las cuatro animaciones `idle`, `saludo`, `sorpresa` y `desplazamiento`; el resto del pack se genera nuevo desde cero.
+- **Resultado obtenido** — 20 GLB en `assets/` y sus fuentes Bob-Pipe en `bob/*.pipe` (más `bob/lib.pipe` con paleta y funciones de material). `bob/build.mjs` concatena los pipes, ejecuta `bob eval --strict`, aplica la escala de juego, renombra la raíz y los materiales e incrusta los clips procedurales de `bob/anims.mjs`; `bob/audit.mjs` audita el manifiesto. `r2kt.glb` reutiliza la geometría en metros del modelo anterior con `scale = 5,75` en la raíz (1,90 de alto); el resto va a escala 1. Total: 20 assets, 31 clips y 183 canales, con `gltf-validator` a 0 errores, 0 avisos y 0 infos en los 20. `farolillo` recibe además el clip extra `encender`, documentado como tal. Las previsualizaciones de los 20 assets están en `bob/previews/` y la documentación (nodos, clips, materiales emisivos, uso con `AnimationMixer`) en `assets/README.md`.
+- **Aceptado y por qué** — Los 20 assets existen con los nodos y clips nombrados del manifiesto; `bob/audit.mjs` cierra sin problemas; la paleta pastel, los pivotes reales de cada pieza y la escala de juego se ven en las previsualizaciones. La campana es tintable por instancia y los tres fragmentos comparten `levitar`/`celebrar`.
+- **Descartado y por qué** — El modelado fotorrealista anterior (`R2-KT/`) queda solo como referencia de origen de la geometría de R2-KT. No se animan propiedades de material (color emisivo) dentro de los clips porque glTF no lo permite: los clips escalan los nodos de luz y el encendido real se deja a `emissiveIntensity` en Three.js. Se descarta duplicar `cerrada` como clip inverso de `abrir`: la flor abierta es la pose de reposo y `cerrada` cubre el bucle cerrado.
+- **Errores detectados** — En la primera compilación los aros y haces del `faro_central` aparecían a ras de suelo (las piezas no estaban modeladas en la cota de su pivote), las asas de la `campana_eco` quedaban fuera de su pivote (±0,084) y los materiales salían sin nombre legible. En la primera auditoría la raíz seguía llamándose `root` en los 20 GLB. Al editar varios `.pipe` y `.mjs` desde PowerShell quedaron caracteres corruptos en comentarios con tilde.
+- **Mejoras aplicadas** — Se modelaron las piezas del faro en su cota (2,58) antes de agruparlas y se centraron las asas de la campana; el postproceso renombra cada material como `<malla>_mat` y la raíz como el nombre del asset; se añadieron `bob/audit.mjs` (nodos, clips, bucles, raíz, materiales, caja envolvente) y `bob/sheet.ps1` para hojas de contacto. Los pivotes de los banderines, el nodo `mata`, el retorno de `enfocado`, la raíz y la codificación se completan en las Fases 3 y 4.
+
+#### Pendientes para el Paso 2
+
+- Probar en móviles físicos, especialmente Safari en iOS y equipos Android modestos. Revisar rendimiento, alcance de los controles y política de reproducción después de rotar o volver de otra aplicación.
+- Probar con público infantil si se entiende el orden de los reflectores, si se distinguen los símbolos de los dos puzles y si la subida al Mirador se reconoce sin usar navegación asistida.
+- Revisar encuadres con la cámara en posiciones poco habituales. La navegación del blockout delimita las plataformas y los senderos. Conviene comprobar el espacio alrededor del atrezo antes de definir colisiones para los modelos de producción.
+
+### [Versión, prueba o cambio]
+
+- **Fase** —
+- **Prompt principal empleado** —
+- **Resultado obtenido** —
+- **Aceptado y por qué** —
+- **Descartado y por qué** —
+- **Errores detectados** —
+- **Mejoras aplicadas** —
+
+## Fase 3. Revisión y pruebas
+
+Identifica la versión y el entorno de prueba. Recoge qué acciones hiciste, qué esperabas, qué observaste y cómo reproducir cada hallazgo.
+
+### Comprobación inicial del blockout v1
+
+- **Fase** — Revisión y pruebas.
+- **Prompt principal empleado** — Comprobación derivada del Paso 1: terminar la aventura con ratón, toque y teclado, verificar las ramas y reiniciar la brújula.
+- **Resultado obtenido** — En Chromium se completaron tres partidas con entradas reales del navegador: ratón con Invernadero primero, Cometa y Constelación, toque emulado con Puente primero, ruta directa y Carnaval, y teclado con Invernadero primero, Cometa y Susurro. Las tres llegaron al cierre con 3 de 3 piezas y reiniciaron a 0 de 3. El estado se comprobó también con las 12 combinaciones de orden, Cometa y final. Se probó el clic sobre la brújula por raycasting, el toque sobre el suelo, el desplazamiento con tecla, el foco por Tab y la activación por Enter.
+- **Aceptado y por qué** — Las ramas completan los cuatro actos. Se observó el cambio de pista inicial, el enfoque con pasos distintos y los tres cierres con su variante visual. Las partidas con audio activado registraron reproducción de las tres campanas y de la pista del final correspondiente. La revisión de pantalla comprobó los botones táctiles de al menos 44 píxeles, el contraste del foco y el ajuste horizontal a 320 píxeles y en orientación apaisada.
+- **Descartado y por qué** — Se aplaza una referencia de regresión gráfica permanente porque el arte del blockout es provisional. La prueba táctil de Chromium queda como evidencia de entrada emulada.
+- **Errores detectados** — La primera exportación de Gota aplicaba el fundido antes de reajustar el tiempo del recorte, lo que dejó la pista en silencio digital. A 390 píxeles, el encabezado podía partir el nombre de R2-KT por el guion.
+- **Mejoras aplicadas** — Se reajustó el tiempo del fragmento antes del fundido, se equilibraron las campanas y se mantuvo el nombre unido en el encabezado. La repetición de la partida táctil llegó otra vez a Carnaval y verificó silenciar y reactivar. La verificación de audio abarcó decodificación, niveles e inicio de reproducción en el navegador.
+
+#### Checklist de r2kt-lore-guard
+
+1. **Sí.** R2-KT inicia y guía cada acto, usa frases cálidas con pitidos escritos, menciona las pegatinas y los cables de colores, se inclina al saludar y gira la cúpula en los descubrimientos.
+2. **Sí.** Hay cinco zonas conectadas, cuatro actos y tres decisiones registradas. Las doce combinaciones completan la historia en la prueba de estado.
+3. **Sí.** La primera elección cambia ruta inicial, pista y diálogo. La segunda cambia la compañía y el enfoque. La tercera cambia la luz, los elementos de la Feria, la pista y la reacción de R2-KT. Todas permiten terminar y reiniciar.
+4. **Sí.** Se revisaron los diálogos y las consecuencias de ambos recorridos y de los tres finales. Los reintentos son amables y la Cometa tiene un desenlace seguro en ambas ramas, sin presión de tiempo.
+5. **Sí, en los entornos comprobados.** Ratón, teclado y toque emulado completaron una partida. Las decisiones tienen texto, foco visible y botones grandes. La comprobación en dispositivos físicos queda pendiente.
+
+**Veredicto** — Aprobado para el blockout v1 en los entornos verificados.
+
+### Comprobación del pack de assets
+
+- **Fase** — Revisión y pruebas.
+- **Prompt principal empleado** — Prueba manual sin prompt nuevo, derivada del encargo del pack: reconstrucción completa, auditoría del manifiesto e inspección visual de las previsualizaciones.
+- **Resultado obtenido** — `node bob/build.mjs --preview` reconstruye los 20 assets con código de salida 0; `gltf-validator` da `errores=0 avisos=0 infos=0` en los 20 y `node bob/audit.mjs` termina con «20 assets, 31 clips, 183 canales de animación. Todo correcto: sin problemas.». Se revisaron las previsualizaciones individuales y la hoja de contacto `bob/previews/contacto_general.png`: R2-KT blanco mate/rosa de 1,90 de alto, cometa, brújula, los tres fragmentos, reflector, flor, campana, telescopio, faro (3,35 de alto), loseta de isla, sendero, puente (3,55 de largo), árbol, arbusto, farolillo, banco, mesa de taller y banderines. Se comprobaron duraciones, cierre exacto de los bucles, valores finitos, nodos objetivo de cada canal y que los clips de un solo uso empiezan y acaban en reposo salvo `abrir`.
+- **Aceptado y por qué** — Todos los nodos y clips exigidos están presentes y con su nombre; los bucles cierran; los tamaños son coherentes con R2-KT (1,90); las previsualizaciones no muestran piezas flotantes ni descolocadas, salvo el defecto de los banderines descrito abajo.
+- **Descartado y por qué** — La prueba en navegador con Three.js (`GLTFLoader` + `AnimationMixer`) no se ejecutó en esta fase; se descartó darla por hecha y queda como pendiente en la Fase 5. No se descartó ningún asset.
+- **Errores detectados** — En `banderines.glb` los 9 banderines salían superpuestos en el origen, a ras de suelo, porque las telas no estaban modeladas en su punto de cuelgue antes de agruparlas con pivote. En `arbusto.glb` el nodo `arbusto` repetía el nombre del archivo y de la raíz. El clip `enfocado` de `telescopio` terminaba con el tubo inclinado (−0,42 rad) en lugar de volver al reposo. La auditoría seguía marcando la raíz `root` en los 20 GLB y varios comentarios en español de los `.pipe`/`.mjs` tenían caracteres corruptos por doble codificación.
+- **Mejoras aplicadas** — Se registran los arreglos en la Fase 4. Esta comprobación deja además `contacto_general.png` como referencia visual del pack completo.
+
+### Partidas de comprobación con el pack GLB
+
+- **Fase** — Revisión y pruebas.
+- **Prompt principal empleado** — Pruebas derivadas del encargo de usar las piezas de `assets`: confirmar la carga de los modelos, completar los tres finales y revisar la interacción y los gestos en juego.
+- **Resultado obtenido** — En Chromium se cargaron los 20 GLB en cada sesión. Se completaron Constelación con ratón, Carnaval con toque emulado y Susurro con teclado. Las tres partidas llegaron a 3 de 3 piezas y reiniciaron a 0 de 3. También pasaron la auditoría del pack, la prueba de las 12 combinaciones de decisiones y el clic en la posición definitiva de la brújula.
+- **Aceptado y por qué** — Se comprobó el saludo en una secuencia sin pausar, el desplazamiento, la Cometa 3D, los puzles y las variantes de la Feria. Checklist de `r2kt-lore-guard`: sí a protagonismo, estructura, consecuencias, tono y controles en los entornos probados. Los símbolos, rótulos y textos mantienen las pistas disponibles con el sonido silenciado.
+- **Descartado y por qué** — Las pruebas usan renderizado por software. El rendimiento y la compatibilidad en teléfonos físicos requieren una comprobación separada.
+- **Errores detectados** — En la primera comprobación con teclado se alcanzó Susurro, pero la pista no confirmó el inicio dentro del tiempo del test. La repetición aislada comprobó la pista y el reinicio.
+- **Mejoras aplicadas** — Se repitió el clic tras apartar la brújula del recorrido central. Se verificó el repique del pack con las señales visuales del patrón y el audio de las tres campanas. Veredicto: aprobado para el prototipo en los entornos comprobados.
+
+### Comprobación del mapa a pantalla completa
+
+- **Fase** — Revisión y pruebas.
+- **Prompt principal empleado** — «Solo deja eso en pantalla completa» sobre el mapa 3D y «Quita esto» sobre el botón «Centrar cámara».
+- **Resultado obtenido** — En Chromium se comprobó que el mapa ocupa los 848 × 909 píxeles de la ventana original y los 390 × 844 de la vista táctil, sin controles visibles al inicio. El lienzo se adapta al girar el móvil emulado. Pulsar Tab y Enter, usar E, tocar a R2-KT o hacer clic en la brújula permite abrir la bitácora.
+- **Aceptado y por qué** — Se verificaron la apertura y el cierre con las tres formas de entrada, la devolución del foco con Escape y el acceso a la primera decisión por clic y toque. Checklist narrativo aprobado para este cambio de interfaz: se conservaron el protagonismo, los cuatro actos, las consecuencias y el tono, y se comprobó el acceso a las acciones.
+- **Descartado y por qué** — Se descartó mantener el panel abierto al iniciar para respetar la vista despejada solicitada.
+- **Errores detectados** — Sin incidencias en la comprobación específica de la interfaz.
+- **Mejoras aplicadas** — La bitácora aparece a petición del jugador o al interactuar con un objeto activo del mapa.
+
+### Comprobación de los conectores de entorno
+
+- **Fase** — Revisión y pruebas.
+- **Prompt principal empleado** — Prueba manual sin prompt nuevo, derivada del encargo de los tres conectores: `node bob/build.mjs isla_base tramo_camino puente_tramo --preview`, `node bob/audit.mjs --verbose` e inspección de las previsualizaciones.
+- **Resultado obtenido** — Los tres GLB compilan con código de salida 0 y `gltf-validator` da `errores=0 avisos=0 infos=0`: `isla_base.glb` (349,2 KB, 18 nodos, 13 mallas, `respirar_tierra` de 6 s en bucle), `tramo_camino.glb` (99,6 KB, 12 nodos, 8 mallas, sin clips) y `puente_tramo.glb` (94,7 KB, 20 nodos, 16 mallas, `balanceo_suave` de 3,2 s en bucle). `node bob/audit.mjs` termina con «23 assets, 33 clips, 195 canales de animación. Todo correcto: sin problemas.». Las previsualizaciones confirman la paleta pastel, la isla base de 13,48 de ancho con roca facetada, el tramo de camino de 2,00 de largo con losas a ras (Y = 0) y el tramo de puente de 2,00 con ambos extremos a paño.
+- **Aceptado y por qué** — Los tres conectores conservan la jerarquía con raíz del nombre del asset, pivotes en el origen, materiales `*_mat` y proporciones coherentes con R2-KT (1,90). La hoja de contacto actualizada a 23 miniaturas muestra el conjunto sin piezas flotantes ni descolocadas.
+- **Descartado y por qué** — No se ejecutó la carga en navegador con Three.js de los tres conectores nuevos; tampoco se modificaron `src/assets.js` ni `src/world.js` para integrarlos, porque el encargo se limita al pack de assets. Se descartó derivar la baranda derecha con `flip(...)`: en la primera previsualización de `puente_tramo` solo se renderizaba una baranda, y la prueba con definiciones directas en −X confirmó el origen del fallo.
+- **Errores detectados** — En las primeras previsualizaciones de `puente_tramo` y `puente_madera` solo aparecía una baranda: el lado derecho se construía con `flip(...)` sobre las piezas del izquierdo y el render de Bob ocultaba el lado original (+X). Al probar el encaje del lecho de `tramo_camino`, las losas quedaban 3,5 cm hundidas respecto a la cota de paso prevista.
+- **Mejoras aplicadas** — Se registran en la Fase 4 («Isla base, tramo de camino y tramo de puente»). El código de salida de la auditoría y del validador es 0.
+
+### Comprobación del mapa y las animaciones de Blender
+
+- **Fase** — Revisión y pruebas.
+- **Prompt principal empleado** — «Hazme una mapa y mejora los modelos 3D y animaciones con blander usando skills `blender-skills`».
+- **Resultado obtenido** — Se validaron cinco GLB con cero errores y avisos. Al reimportar el mapa en Blender se comprobó cobertura en 729 puntos de las islas y senderos tras corregir las juntas. Los 15 clips tienen movimiento y empiezan en el segundo cero. Los nueve clips en bucle tienen poses de inicio y fin coincidentes.
+- **Aceptado y por qué** — Chromium completó los cuatro actos con ratón y teclado. La Cometa acompañó a R2-KT al Mirador y se verificó el cierre Carnaval y el reinicio. Con toque emulado se accedió a la bitácora, se recorrió el Invernadero y se accionó un reflector. El filtro infantil, las decisiones y las pistas visuales siguen disponibles.
+- **Descartado y por qué** — La comprobación de rendimiento en un móvil físico sigue pendiente. La compatibilidad táctil se probó en Chromium emulado.
+- **Errores detectados** — La primera exportación incluía varias escenas. El primer muestreo del terreno encontró seis puntos sin malla junto a juntas de camino. Los clips conservaban un fotograma vacío antes del primer movimiento.
+- **Mejoras aplicadas** — Se limitó cada GLB a su escena, se añadieron bases continuas bajo las juntas y se desplazaron las tomas al segundo cero. Se repitieron la validación y el muestreo sobre los archivos definitivos.
+
+### [Versión, prueba o cambio]
+
+- **Fase** —
+- **Prompt principal empleado** —
+- **Resultado obtenido** —
+- **Aceptado y por qué** —
+- **Descartado y por qué** —
+- **Errores detectados** —
+- **Mejoras aplicadas** —
+
+## Fase 4. Refinamiento
+
+Enlaza el hallazgo que motiva el cambio, conserva el prompt revisado y explica qué se modificó y por qué.
+
+### Ajustes de audio y encabezado durante la comprobación de la v1
+
+- **Fase** — Refinamiento.
+- **Prompt principal empleado** — Requisitos del Paso 1 sobre señales de campanas y UI adaptable. [Hallazgos de la prueba inicial](#comprobación-inicial-del-blockout-v1).
+- **Resultado obtenido** — Se corrigió el recorte de Gota, se ajustaron los niveles de las tres campanas y se evitó que el encabezado separe «R2-KT» en pantallas estrechas.
+- **Aceptado y por qué** — Los tres efectos conservan ataques distintos en clips breves y el nombre mantiene su lectura junto al control de sonido.
+- **Descartado y por qué** — Se descartó la exportación silenciosa de Gota porque no daba respuesta audible al tocar esa campana.
+- **Errores detectados** — El recorte empezaba después del fundido en el archivo exportado. El guion del nombre era un punto de salto en el título.
+- **Mejoras aplicadas** — Se reinició la marca de tiempo antes del fundido y se volvió a verificar la pista. El fragmento del título con el nombre se mantiene unido y el resto puede saltar de línea.
+
+### Pivotes de banderines, nodo `mata` y retorno de `enfocado`
+
+- **Fase** — Refinamiento.
+- **Prompt principal empleado** — Arreglos derivados de la [comprobación del pack de assets](#comprobación-del-pack-de-assets). Sin prompt nuevo.
+- **Resultado obtenido** — En `bob/banderines.pipe` cada `banderin_0k_tela` se modela en su punto de cuelgue (`move(bx(k), 0, sag(bx(k)) − 0,008)`) antes del `group`; los 9 nodos quedan en `@(−1,44, 1,29, 0)`…`@(1,44, 1,29, 0)` repartidos a lo largo de la cuerda. En `bob/arbusto.pipe` la malla pasa a llamarse `mata` para no repetir el nombre del asset. El clip `enfocado` de `telescopio` se reescribe con `bump` (2,0 s) para volver a la pose de reposo. Se actualizan `bob/anims.mjs` y `bob/audit.mjs`.
+- **Aceptado y por qué** — `banderines.glb` se renderiza como guirnalda colgada entre los dos postes (visto en `bob/previews/contacto_general.png` y `banderines.png`); `audit.mjs` y `gltf-validator` dan 0 problemas; `enfocado` empieza y termina en reposo.
+- **Descartado y por qué** — No se cambiaron los pivotes de los demás assets: la auditoría y las hojas de contacto confirmaron que estaban en su sitio. No se eligió otro nombre para la mata: «arbusto» ya es el nombre del archivo y de la raíz.
+- **Errores detectados** — Los banderines estaban superpuestos en el origen y a ras de suelo; el nodo `arbusto` homónimo del asset dificultaba la selección; `enfocado` dejaba el tubo inclinado al acabar.
+- **Mejoras aplicadas** — Regla aplicada en lo sucesivo: en Bob, toda pieza que vaya dentro de un `group` con `pivot` se modela EN la posición del pivote. `contacto_general.png` confirma la guirnalda.
+
+### Raíz con nombre de asset, cuaterniones continuos y codificación
+
+- **Fase** — Refinamiento.
+- **Prompt principal empleado** — Cierre de la auditoría: nombres de raíz, giros de 360° y limpieza de codificación. Sin prompt nuevo.
+- **Resultado obtenido** — `bob/build.mjs` renombra el nodo raíz `root` de Bob al nombre del asset en los 20 GLB; la escritura de canales de rotación mantiene el signo continuo del cuaternión (`q` y `−q` son la misma rotación) para los giros completos (`sorpresa` de `r2kt`, `anillos_rotatorios`, `haz_nucleo` y los fragmentos). Se reparó la doble codificación UTF-8 de los comentarios en los `.pipe` y `.mjs` afectados. `bob/audit.mjs` comprueba que no quede ningún nodo `root`.
+- **Aceptado y por qué** — Reconstrucción completa con `node bob/build.mjs --preview`: 20/20 con `errores=0 avisos=0 infos=0`; `node bob/audit.mjs`: «Todo correcto: sin problemas».
+- **Descartado y por qué** — Se descartó dejar la raíz como `root` y buscar los nodos con rutas tipo `root/…`: el nombre del asset como raíz simplifica `getObjectByName` y la escena.
+- **Errores detectados** — La auditoría marcaba `root` como nodo raíz sin nombre lógico en los 20 GLB; sin continuidad de signo, algunos giros de 360° podían interpolar por el camino largo; los comentarios en español de varios archivos mostraban caracteres corruptos.
+- **Mejoras aplicadas** — El renombrado se hace en el postproceso (sin tocar la geometría); la continuidad de signo se aplica en `compileClips`; la codificación se reparó con un script puntual y se guardó en UTF-8; `audit.mjs` incorpora la comprobación de raíz.
+
+### Integración del pack GLB en la aventura
+
+- **Fase** — Refinamiento.
+- **Prompt principal empleado** — «Ahora hazlo con las pizas que hay en C:\Users\Akram\OneDrive\Documents\dev\r2kt-aventura\assets».
+- **Resultado obtenido** — Se incorporaron los 20 modelos de [assets](../assets/README.md) al juego con [GLTFLoader](../src/assets.js). R2-KT, la Cometa, la brújula, los tres fragmentos, los objetos interactivos y el atrezo usan sus mallas del pack. El Sol, el Eco y la Brisa aparecen en sus escenarios y se encajan en la brújula al completar cada reto.
+- **Aceptado y por qué** — Se conservan el mapa navegable, los cuatro actos y la información en texto de los puzles. Los clips del pack aportan los gestos de R2-KT, el movimiento de la Cometa, el repique de las campanas, la apertura de la flor, el enfoque y los tres modos del faro. Las superficies transitables simples permiten hacer clic o tocar el suelo con precisión.
+- **Descartado y por qué** — Se sustituyeron las representaciones provisionales de los objetos que ya disponían de un GLB. Los rayos de los reflectores, las señales, partículas y demás efectos del juego siguen siendo elementos de Three.js.
+- **Errores detectados** — El primer encuadre quedaba demasiado claro y el clic en la brújula podía fallar justo al recentrar la cámara. Los rótulos cortos de los reflectores apenas se distinguían.
+- **Mejoras aplicadas** — Se ajustaron la cámara y la iluminación, se desplazó la brújula fuera de los caminos principales de la plaza y se amplió su área de clic. Los rótulos cortos ganaron altura. Los repiques usan el mismo disparo para el movimiento y el sonido. Se agruparon mallas estáticas de R2-KT por material dentro de sus pivotes y se usó transparencia de una sola pasada para el vidrio durante el juego. Los 20 archivos de origen conservan sus materiales y su geometría.
+
+### Vista de mapa a pantalla completa
+
+- **Fase** — Refinamiento.
+- **Prompt principal empleado** — Comentarios del usuario sobre el lienzo 3D y el botón «Centrar cámara».
+- **Resultado obtenido** — El mapa ocupa toda la ventana. Se retiraron el botón y la interfaz permanente. La bitácora queda como panel desplegable para las decisiones, el inventario y los ajustes de sonido.
+- **Aceptado y por qué** — El mapa queda despejado y se puede seguir jugando. E y las interacciones con la escena dan acceso al panel.
+- **Descartado y por qué** — Se descartó eliminar las decisiones y las pistas porque forman parte del recorrido jugable.
+- **Errores detectados** — El diseño anterior reservaba espacio para una cabecera y una barra lateral.
+- **Mejoras aplicadas** — Se eliminó el diseño en columnas y se hizo el panel adaptable y desplazable en pantallas bajas.
+
+### Isla base, tramo de camino y tramo de puente
+
+- **Fase** — Refinamiento.
+- **Prompt principal empleado** — Petición del usuario para ampliar el pack con tres GLB de entorno: isla base para la plaza/taller y las zonas satélite, un tramo de camino recto o rampa corta para conectar islas y un tramo de puente para el Puente de los Ecos.
+- **Resultado obtenido** — Se añadieron `bob/isla_base.pipe`, `bob/tramo_camino.pipe` y `bob/puente_tramo.pipe`; sus entradas en `bob/assets.mjs` (K = 1) y en el `MANIFEST` de `bob/audit.mjs`; y dos clips en `bob/anims.mjs`: `respirar_tierra` (6 s, bucle) para `isla_base` y `balanceo_suave` (3,2 s, bucle) para `puente_tramo`. Se corrigió el lado derecho de las barandas de `puente_tramo` y `puente_madera` definiéndolo directamente en −X en lugar de derivarlo con `flip(...)`. Se actualizaron `assets/README.md` (23 assets, 33 clips, 195 canales, catálogo y fichas nuevas) y las previsualizaciones, con `contacto_general.png` regenerada a 23 miniaturas en 5 columnas.
+- **Aceptado y por qué** — `node bob/build.mjs isla_base tramo_camino puente_tramo --preview` y la reconstrucción de `puente_madera` terminan con código 0 y `errores=0 avisos=0 infos=0` en el validador; `node bob/audit.mjs` da «Todo correcto: sin problemas». Las nuevas previsualizaciones muestran las dos barandas en ambos puentes y la hoja de contacto confirma la coherencia de los tres conectores con el resto del pack.
+- **Descartado y por qué** — Se descartó usar `flip()` para el lado derecho de las barandas tras comprobar que el render de Bob ocultaba el lado izquierdo; se descartó integrar los conectores en `src/assets.js`/`src/world.js` en este turno porque el encargo pedía los assets, no su montaje en la escena. `suelo_isla.glb` y `sendero_piedra.glb` se conservan sin cambios.
+- **Errores detectados** — El lado derecho con `flip(...)` dejaba una sola baranda visible en las previsualizaciones de `puente_tramo` y `puente_madera`. En `tramo_camino`, desplazar las losas a `move(..., -0,070)` las hundía 3,5 cm por debajo de la cota de paso.
+- **Mejoras aplicadas** — Barandas derechas modeladas directamente en −X (`puente_tramo.pipe` y `puente_madera.pipe`); losas de `tramo_camino` con la cara superior en Y = 0; escala recomendada de `isla_base` ≈ 0,85 para zonas de 11,4 y 1,0 para la plaza; README y hoja de contacto actualizados.
+
+### Mapa de las islas y modelos animados en Blender
+
+- **Fase** — Refinamiento.
+- **Prompt principal empleado** — Crear un mapa y mejorar los modelos 3D y animaciones con `blender-skills`.
+- **Resultado obtenido** — El [proyecto editable](<../blender/La bitácora rosa.blend>) reúne el mapa y cuatro escenas de modelos. La [vista general](<../blender/Mapa de las islas.png>) muestra las cinco zonas. Las exportaciones de Blender se guardan en `assets/blender/` y el juego carga las cinco por GLTFLoader.
+- **Aceptado y por qué** — El montaje reutiliza los módulos de isla, camino y puente del pack. El mosaico de la plaza, los arcos del Invernadero, las ondas del Puente, las flores del Claro y el arco del Mirador distinguen las zonas. Se refinó el acabado de R2-KT, la Cometa, el faro y el telescopio, con saludo, giro, rodaje, celebración, reverencia, vuelo, enfoque y luz animados.
+- **Descartado y por qué** — Se descartó cargar los módulos de terreno por separado en JS. Se agruparon por zona al exportar para mantener la fuente de Blender editable y simplificar la carga del mapa en el navegador.
+- **Errores detectados** — [Comprobación de las exportaciones y las juntas](#comprobación-del-mapa-y-las-animaciones-de-blender).
+- **Mejoras aplicadas** — Las mallas del terreno ocuparon nueve lotes. La reducción de flores, piedras y remates pequeños bajó de 133.268 a 72.718 triángulos. [blender/build.py](../blender/build.py) conserva el flujo reproducible. Los GLB del pack de origen siguen disponibles.
+
+### [Versión, prueba o cambio]
+
+- **Fase** —
+- **Prompt principal empleado** —
+- **Resultado obtenido** —
+- **Aceptado y por qué** —
+- **Descartado y por qué** —
+- **Errores detectados** —
+- **Mejoras aplicadas** —
+
+## Fase 5. Versión final
+
+Identifica la entrega, enlaza las comprobaciones realizadas y sintetiza las mejoras que se mostrarán en la demostración.
+
+### Versión final del pack de assets 3D
+
+- **Fase** — Versión final.
+- **Prompt principal empleado** — Cierre del encargo del pack de 20 GLB: entrega documentada y validada. Sin prompt nuevo.
+- **Resultado obtenido** — Entrega final: `assets/` con los 20 `.glb` y `assets/README.md` (convenciones, ejemplo de carga con `GLTFLoader`/`AnimationMixer`, catálogo con medidas, fichas por asset con jerarquía, clips y canal por nodo, notas de emisivos/vidrio/tinte y estructura del proyecto). Fuentes y herramientas en `bob/` (`lib.pipe`, 20 `.pipe`, `anims.mjs`, `assets.mjs`, `build.mjs`, `audit.mjs`, `sheet.ps1`); 20 renders en `bob/previews/` más `contacto_general.png`. Total: 20 assets, 31 clips (el extra `encender` de `farolillo`, documentado) y 183 canales.
+- **Aceptado y por qué** — Reconstrucción final completa: `build.mjs` termina con código 0 y `gltf-validator` a 0 errores, 0 avisos y 0 infos en los 20; `audit.mjs` termina con «Todo correcto: sin problemas»; la hoja de contacto general muestra los 20 assets con la paleta blanco mate/rosa pastel y la guirnalda ya bien colgada. Los fallos observados en la primera versión (pivotes del faro y de los banderines, asas de la campana, nodo `mata`, `enfocado`, raíz `root`, cuaterniones, codificación) están corregidos y verificados en las [comprobaciones](#comprobación-del-pack-de-assets) y los [refinamientos](#pivotes-de-banderines-nodo-mata-y-retorno-de-enfocado).
+- **Descartado y por qué** — Se descarta, por ahora, un script de captura de fotogramas de cada clip: la verificación de clips es numérica y estructural (duraciones, canales, cierre de bucles, valores finitos) y las previsualizaciones son estáticas.
+- **Errores detectados** — Sin errores abiertos en la entrega. Queda pendiente comprobar la carga real de los 20 GLB en la escena Three.js del juego (no se ejecutó el navegador en este encargo) y la reproducción visual de los clips con `AnimationMixer`.
+- **Mejoras aplicadas** — Evolución demostrable: R2-KT fotorrealista anterior → pack estilizado v2 con 20 assets, 31 clips y auditoría automática → primera compilación con pivotes del faro, asas de la campana y nombres de materiales corregidos → revisión del manifiesto y de las previsualizaciones → arreglo de banderines, nodo `mata`, retorno de `enfocado`, raíz con nombre de asset, cuaterniones continuos y codificación → entrega final validada.
+
+### [Versión, prueba o cambio]
+
+- **Fase** —
+- **Prompt principal empleado** —
+- **Resultado obtenido** —
+- **Aceptado y por qué** —
+- **Descartado y por qué** —
+- **Errores detectados** —
+- **Mejoras aplicadas** —

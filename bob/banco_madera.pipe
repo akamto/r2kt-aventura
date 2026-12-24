@@ -1,0 +1,12 @@
+# Banco de madera: banco de plaza con listones en asiento y respaldo y patas lateral en madera oscura.
+# Origen en el centro de la base (z=0). Mira al frente (-Y); el respaldo queda detrás (+Y). Ancho 1.5.
+asiento_listones = join(box(1.5, 0.135, 0.045, at=(0, -0.155, 0.46)), [box(1.5, 0.135, 0.045, at=(0, 0, 0.46)), box(1.5, 0.135, 0.045, at=(0, 0.155, 0.46))]) | bevel(all, 0.014, segs=2) | mat(color="#e6b587", roughness=0.74)
+respaldo_listones = join(box(1.5, 0.042, 0.115, at=(0, 0.252, 0.70), rot=(-8, 0, 0)), [box(1.5, 0.042, 0.115, at=(0, 0.272, 0.845), rot=(-8, 0, 0)), box(1.5, 0.042, 0.115, at=(0, 0.292, 0.99), rot=(-8, 0, 0))]) | bevel(all, 0.012, segs=2) | mat(color="#dba87a", roughness=0.74)
+def pata_lado(x) = join(box(0.065, 0.065, 0.46, at=(x, -0.155, 0.23)) | bevel(all, 0.014, segs=2), [box(0.065, 0.065, 1.04, at=(x, 0.305, 0.505), rot=(-8, 0, 0)) | bevel(all, 0.014, segs=2), box(0.088, 0.50, 0.042, at=(x, 0.02, 0.655)) | bevel(all, 0.016, segs=2), box(0.05, 0.05, 0.20, at=(x, -0.155, 0.555)) | bevel(all, 0.012, segs=2), box(0.05, 0.44, 0.05, at=(x, 0.10, 0.215)) | bevel(all, 0.012, segs=2)])
+patas_laterales = pata_lado(0.66) + pata_lado(-0.66) | mat(color="#a97a58", roughness=0.78)
+patas_travesanos = join(box(1.34, 0.06, 0.06, at=(0, -0.155, 0.215)), [box(1.34, 0.06, 0.06, at=(0, 0.095, 0.215))]) | bevel(all, 0.012, segs=2) | mat(color="#a97a58", roughness=0.78)
+patas_tornillos = join(sphere(0.022, segs=12) | scale(1, 0.5, 1) | move(0.70, -0.10, 0.678), [sphere(0.022, segs=12) | scale(1, 0.5, 1) | move(-0.70, -0.10, 0.678), sphere(0.022, segs=12) | scale(1, 0.5, 1) | move(0.70, 0.18, 0.678), sphere(0.022, segs=12) | scale(1, 0.5, 1) | move(-0.70, 0.18, 0.678)]) | mgold
+
+group("root/asiento", ["asiento_listones"], pivot=(0, 0, 0))
+group("root/respaldo", ["respaldo_listones"], pivot=(0, 0, 0))
+group("root/patas", ["patas_laterales","patas_travesanos","patas_tornillos"], pivot=(0, 0, 0))

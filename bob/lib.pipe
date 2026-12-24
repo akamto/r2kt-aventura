@@ -1,0 +1,33 @@
+﻿# Paleta y materiales compartidos del pack «La bitácora rosa de R2-KT»
+# Unidades de juego: R2-KT mide ~1,9 de alto. Z arriba, frente hacia -Y (exporta a +Z en glTF).
+WHITE = "#f8f2ec"; PINK = "#f6a5c4"; ROSE = "#e8608f"; PINK_D = "#d94f82"
+SILVER = "#d6d1cf"; STEEL = "#aeb4be"; GOLD = "#e8b65a"; GOLD_D = "#c8923e"
+CREAM = "#f7ead2"; DARK = "#4a3d52"; PLUM = "#5a4d62"; INK = "#2a2233"
+LEAF = "#7fbf7f"; LEAF_D = "#5a9a68"; MINT = "#bfe6cf"; LEAF_L = "#a8d5a0"
+STONE = "#c9c3bd"; STONE_D = "#a8a19b"; WOOD = "#c08a5e"; WOOD_D = "#9a6a45"; EARTH = "#8d6e5a"
+CYAN = "#9adbe8"; LAV = "#b9a8ef"; SKY = "#a9d1f2"; AMBER = "#f6c46a"; LILAC = "#d9c7ef"
+GLASS = "#eaf6ff"
+def flip(p) = p | scale(-1, 1, 1)
+def mwhite(p) = p | mat(color=WHITE, roughness=0.78)
+def mpink(p) = p | mat(color=PINK, roughness=0.72)
+def mrose(p) = p | mat(color=ROSE, roughness=0.7)
+def mpinkd(p) = p | mat(color=PINK_D, roughness=0.7)
+def msilver(p) = p | mat(color=SILVER, metallic=0.7, roughness=0.38)
+def msteel(p) = p | mat(color=STEEL, metallic=0.8, roughness=0.36)
+def mgold(p) = p | mat(color=GOLD, metallic=0.9, roughness=0.3)
+def mgoldd(p) = p | mat(color=GOLD_D, metallic=0.85, roughness=0.36)
+def mwood(p) = p | mat(color=WOOD, roughness=0.78)
+def mwoodd(p) = p | mat(color=WOOD_D, roughness=0.8)
+def mleaf(p) = p | mat(color=LEAF, roughness=0.8)
+def mleafd(p) = p | mat(color=LEAF_D, roughness=0.82)
+def mstone(p) = p | mat(color=STONE, roughness=0.85)
+def mearth(p) = p | mat(color=EARTH, roughness=0.9)
+def mdark(p) = p | mat(color=DARK, roughness=0.7)
+def mplum(p) = p | mat(color=PLUM, metallic=0.35, roughness=0.5)
+def mcream(p) = p | mat(color=CREAM, roughness=0.8)
+def mglass(p) = p | mat(color=GLASS, roughness=0.06, transmission=0.82, ior=1.45, alpha=0.55)
+def mcloth(p) = p | mat(color=CREAM, roughness=0.7, transmission=0.45, ior=1.3, alpha=0.78, sheen=0.6)
+def mglow(p, c=AMBER) = p | mat(color=c, roughness=0.4, emissive=(1.0, 0.8, 0.5), emission=1.8)
+def mglowc(p, c=CYAN, e=(0.6, 0.86, 1.0), s=1.8) = p | mat(color=c, roughness=0.35, emissive=e, emission=s)
+def msoft(p, c=WHITE, r=0.75) = p | mat(color=c, roughness=r)
+

@@ -1,0 +1,9 @@
+﻿# Arbusto redondeado de bajo poliéster: racimo de icosaedros verdes con florecillas pastel.
+# Origen en el centro de la base (z=0). Altura ~0.85, ancho ~1.25.
+arbusto_hojas = join(icosphere(0.42, 1) | scale(1.16, 1.16, 0.88) | move(0, 0, 0.38), [icosphere(0.30, 1) | move(0.34, 0.12, 0.28), icosphere(0.29, 1) | move(-0.33, 0.10, 0.27), icosphere(0.27, 1) | move(0.05, -0.30, 0.30), icosphere(0.27, 1) | move(-0.04, 0.06, 0.58)]) | mat(color="#8fcf9a", roughness=0.82)
+arbusto_flores = join(icosphere(0.05, 1) | move(0.30, -0.44, 0.40), [icosphere(0.045, 1) | move(-0.42, -0.28, 0.38), icosphere(0.05, 1) | move(0.50, -0.10, 0.36), icosphere(0.045, 1) | move(-0.56, -0.05, 0.32), icosphere(0.042, 1) | move(0.04, -0.08, 0.79), icosphere(0.04, 1) | move(-0.18, 0.22, 0.72), icosphere(0.04, 1) | move(0.30, 0.24, 0.54)]) | mat(color=PINK, roughness=0.7)
+
+group("root/mata", ["arbusto_hojas"], pivot=(0, 0, 0))
+group("root/flores", ["arbusto_flores"], pivot=(0, 0, 0.45))
+
+
