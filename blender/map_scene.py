@@ -8,11 +8,11 @@ from mathutils import Vector
 
 
 ZONES = (
-    ("Taller / Plaza", 0, 0, 0, 1.025, "DDACBD", "824463"),
-    ("Invernadero", -17, 0, 0, .94, "A5D5AE", "346A57"),
-    ("Puente de los Ecos", 17, 0, 0, .94, "C5B0DE", "694D96"),
-    ("Claro de la Cometa", 0, -17, 0, .94, "BDCE91", "5F7136"),
-    ("Mirador de las Nubes", 0, 17.4, 3.2, .94, "B6BCE3", "475B99"),
+    ("Taller / Plaza", 0, 0, 0, "88BA75", "824463"),
+    ("Invernadero", -17, 0, 0, "6FA870", "346A57"),
+    ("Puente de los Ecos", 17, 0, 0, "91B987", "694D96"),
+    ("Claro de la Cometa", 0, -17, 0, "92B461", "5F7136"),
+    ("Mirador de las Nubes", 0, 17.4, 3.2, "82AC94", "475B99"),
 )
 
 
@@ -33,7 +33,7 @@ def module(owner, nodes, source_root, label, xyz, scale, yaw=0, incline=0):
     return copies
 
 
-def build_map(api):
+def build_map(api, layout):
     scene = api.new_scene("01 · Mapa de las islas")
     patterns = api.collection(scene, "Módulos de origen")
     templates = {}
@@ -48,13 +48,16 @@ def build_map(api):
     blush = api.paint("Rosa de la plaza", "D885A9", .74)
     pale = api.paint("Marfil cálido", "FDF0D1", .69)
     greenhouse = api.paint("Pintura verde de hierro", "4F9785", .42, .16)
+    path_paint = api.paint("Arena cálida de los senderos", "C89C6C", .88)
     violet = api.paint("Esmalte violeta", "6E68A0", .48, .13)
     night = api.paint("Piedra del mirador", "A8AAF0", .69)
     grove = api.paint("Hojas de salvia", "77A77E", .8)
     petals = [api.paint("Corola " + c, c, .76) for c in ("DF789B", "FBC982", "93C6C9")]
-    colors = [api.paint(f"Suelo {name}", color, .86) for name, _, _, _, _, color, _ in ZONES]
+    colors = [api.paint(f"Suelo {name}", color, .86) for name, _, _, _, color, _ in ZONES]
 
-    for i, (name, x, y, z, scale, _, tint) in enumerate(ZONES):
+    islands = list(layout["islands"].values())
+    for i, (name, x, y, z, _, tint) in enumerate(ZONES):
+        scale = islands[i]["scale"]
         land = api.collection(scene, name)
         owned.append(land)
         copies = module(land, *templates["isla_base"], name, (x, y, z-.026), (scale, scale, .88 if i else 1))
@@ -128,34 +131,48 @@ def build_map(api):
                 api.tube("Tallo del jardín", [(xyz[0], xyz[1], .016), xyz], .022, grove, zone)
                 api.star("Flor de cinco pétalos", .11+rng.random()*.055, xyz, petals[j % 3], zone)
 
+    # Move the existing local architecture with its island without scaling the props.
+    for land, (_, x, y, _, _, _), island in zip(owned, ZONES, islands):
+        offset = Vector((island["x"] - x, -island["z"] - y, 0))
+        for obj in land.objects:
+            if obj.parent is None:
+                obj.location += offset
+
+    start, end = layout["path"]["start"], layout["path"]["end"]
+    half_width = layout["path"]["halfWidth"] + .14
+    ramp_start, ramp_end = layout["ramp"]["start"], layout["ramp"]["end"]
+    height = layout["islands"]["lookout"]["height"]
+    slope = height / (ramp_end - ramp_start)
+    ramp_height = lambda dist: max(0, min(height, (dist - ramp_start) * slope))
     # In y-up glTF, Blender y becomes -z, the same north convention as the game.
-    for side, length, start, yaw, kit in [
-        ("Oeste", 7.24, 5.27, math.pi/2, "tramo_camino"),
-        ("Este", 7.24, 5.27, -math.pi/2, "puente_tramo"),
-        ("Sur", 7.24, 5.27, math.pi, "tramo_camino"),
-        ("Norte", 8.45, 5.33, 0, "tramo_camino"),
+    for side, yaw, kit in [
+        ("Oeste", math.pi/2, "tramo_camino"),
+        ("Este", -math.pi/2, "puente_tramo"),
+        ("Sur", math.pi, "tramo_camino"),
+        ("Norte", 0, "tramo_camino"),
     ]:
         path = api.collection(scene, f"Sendero {side}")
         owned.append(path)
         axis = Vector((-math.sin(yaw), math.cos(yaw), 0))
         across = Vector((math.cos(yaw), math.sin(yaw), 0))
-        stations = [start, start + length] if side != "Norte" else [start, 5.7, 13.7, start + length]
+        stations = [start, end] if side != "Norte" else [start, ramp_start, ramp_end, end]
         verts = []
         for dist in stations:
-            z = max(0, min(3.2, (dist-5.7)*.4)) if side == "Norte" else 0
-            for lateral, depth in [(-2.04, -.082), (2.04, -.082), (2.04, -.39), (-2.04, -.39)]:
+            z = ramp_height(dist) if side == "Norte" else 0
+            for lateral, depth in [(-half_width, -.069), (half_width, -.069), (half_width, -.39), (-half_width, -.39)]:
                 verts.append(axis * dist + across * lateral + Vector((0, 0, z + depth)))
         faces = [(3, 2, 1, 0), tuple(range(len(verts)-4, len(verts)))]
         for i in range(len(stations)-1):
             for j in range(4):
                 a, b = 4*i+j, 4*i+(j+1)%4
                 faces.append((a, b, b+4, a+4))
-        api.mesh("Base continua bajo las juntas", verts, faces, brass if side == "Este" else cream, path)
-        tiles = 4
+        api.mesh("Base continua bajo las juntas", verts, faces, brass if side == "Este" else path_paint, path)
+        length = end - start
+        tiles = 8
         for i in range(tiles):
             dist = start + length/tiles*(i+.5)
-            incline = math.atan(.4) if side == "Norte" else 0
-            z = max(0, min(3.2, (dist-5.7)*.4)) if side == "Norte" else 0
+            incline = math.atan(slope) if side == "Norte" and ramp_start <= dist <= ramp_end else 0
+            z = ramp_height(dist) if side == "Norte" else 0
             module(path, *templates[kit], f"{side} {i+1}",
                    (-math.sin(yaw)*dist, math.cos(yaw)*dist, z-.023),
                    (2.35 if kit == "puente_tramo" else 2.38, length/tiles/2/math.cos(incline), .88),
@@ -210,7 +227,7 @@ def bake_map(api, source, regions):
     return baked_scene, output
 
 
-def preview_map(api, scene, upgraded):
+def preview_map(api, scene, upgraded, layout):
     bpy.context.window.scene = scene
     reference = api.collection(scene, "Vista del mapa · fuera de la exportación")
     # Give the map render the same landmarks as the playable scene. These copies
@@ -237,6 +254,11 @@ def preview_map(api, scene, upgraded):
     ]
     source = {}
     for i, (name, xyz, value, yaw) in enumerate(placements):
+        x, y, z = xyz
+        zone = "garden" if x < -10 else "bridge" if x > 10 else "clearing" if y < -10 else "lookout" if y > 10 else "plaza"
+        island = layout["islands"][zone]
+        xyz = (x + island["x"] - (17 if x > 10 else -17 if x < -10 else 0),
+               y - island["z"] - (17 if y > 10 else -17 if y < -10 else 0), z)
         if name not in source:
             if name in upgraded:
                 root = upgraded[name]
@@ -257,15 +279,15 @@ def preview_map(api, scene, upgraded):
     camera_data = bpy.data.cameras.new("Vista de las cinco islas")
     camera = bpy.data.objects.new("Vista de las cinco islas", camera_data)
     reference.objects.link(camera)
-    camera.location = (21, -54, 72)
+    camera.location = (38, -93, 134)
     camera.rotation_euler = (Vector((0, 0, -.55)) - camera.location).to_track_quat("-Z", "Y").to_euler()
     camera_data.type = "ORTHO"
-    camera_data.ortho_scale = 60
+    camera_data.ortho_scale = 103
     scene.camera = camera
-    scene.world = bpy.data.worlds.new("Cielo malva")
+    scene.world = bpy.data.worlds.new("Cielo azul")
     scene.world.use_nodes = True
     bg = scene.world.node_tree.nodes.get("Background")
-    bg.inputs["Color"].default_value = api.srgb("E4D9F1")
+    bg.inputs["Color"].default_value = api.srgb("D5E7F5")
     bg.inputs["Strength"].default_value = .64
     for name, location, energy, size, color in [
         ("Sol de alba", (-15, -25, 39), 2350, 21, (1, .84, .74)),
@@ -304,13 +326,14 @@ def preview_map(api, scene, upgraded):
                      [(0, 1, 2, 3)], label_paint, reference, obj)
         return obj
 
-    for name, x, y, z, _, _, tint in ZONES:
+    for (name, _, _, _, _, tint), island in zip(ZONES, layout["islands"].values()):
+        x, y, z = island["x"], -island["z"], island["height"]
         text_y = y + (4.9 if y >= 0 else -4.4)
         text_z = z + (3.65 if y > 0 else 2.45)
         label(name, (x, text_y, text_z), .88, tint)
     bpy.context.view_layer.update()
-    label("La bitácora rosa de R2-KT", camera.matrix_world @ Vector((-27.5, 23.8, -50)), 2.20, "543652", "LEFT")
-    label("Mapa de las islas", camera.matrix_world @ Vector((-27.4, 21.8, -50)), 1.02, "70527E", "LEFT")
+    label("La bitácora rosa de R2-KT", camera.matrix_world @ Vector((-47.5, 40, -75)), 3.65, "543652", "LEFT")
+    label("Mapa de las islas", camera.matrix_world @ Vector((-47.4, 36.7, -75)), 1.75, "70527E", "LEFT")
     scene.render.engine = "CYCLES"
     scene.cycles.device = "CPU"
     scene.cycles.samples = 16

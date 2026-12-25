@@ -1,3 +1,5 @@
+import { dialogueLines } from './dialogue.js';
+
 export const pieces = [
   { id: 'sun', name: 'Sol de papel', symbol: '✳' },
   { id: 'echo', name: 'Eco de cristal', symbol: '◆' },
@@ -22,15 +24,12 @@ export const acts = [
 export const endings = {
   constelacion: {
     name: 'Constelación', symbol: '✦', detail: 'Estrellas y mapas en el cielo',
-    quote: 'Bip-brrr. ¡Dibujamos un mapa en el cielo!',
   },
   carnaval: {
     name: 'Carnaval', symbol: '⚑', detail: 'Banderines y confeti en la plaza',
-    quote: '¡Tu-lu, tu-lu! Hasta mis patas quieren bailar.',
   },
   susurro: {
     name: 'Susurro', symbol: '◌', detail: 'Farolillos flotantes y una luz tranquila',
-    quote: 'Tu-lu… Gracias por mirar las luces conmigo.',
   },
 };
 
@@ -41,8 +40,8 @@ export const bellPattern = [0, 2, 1];
 export const focusTarget = 3;
 
 const puzzle = (id, label) => ({ id, label });
-const step = (act, zone, objective, quote, actions, clue = '') => ({
-  act, zone, objective, quote, actions, clue,
+const step = (act, zone, objective, lineId, actions, clue = '') => ({
+  act, zone, objective, line: dialogueLines[lineId], actions, clue,
 });
 
 export function newStory() {
@@ -57,66 +56,58 @@ export function storyView(state) {
   switch (state.phase) {
     case 'wake':
       return step(1, 'plaza', 'Despierta la brújula',
-        '¡Tu-lu! Ordené mis cables por colores. ¿Abrimos la bitácora?',
+        'despertar',
         [puzzle('wake', 'Despertar la brújula')]);
     case 'route':
       return step(1, 'plaza', 'Elige por dónde empezar',
-        'Bip-brrr. Faltan tres piezas. Hay sitio para una pegatina de cada camino.',
+        'rutas',
         [puzzle('garden', places.garden), puzzle('bridge', places.bridge)],
-        'Visitarás ambos lugares. Tu primer camino decide qué pegatina guardarás.');
+        'Camina al Invernadero o al Puente. Tu primer camino decide qué pegatina guardarás.');
     case 'garden': {
       const first = state.first === 'garden';
       return step(2, 'garden', 'Alinea los reflectores',
-        first
-          ? 'Tu-lu. La primera pista tiene forma de flor. Probemos con los espejos.'
-          : 'Bip-brrr. Traigo el eco del puente. Ahora, un poquito de luz.',
-        state.mirrors.map((v, i) => puzzle(`mirror-${i}`, `Girar ${i + 1} · ${mirrorPositions[v]}`)),
+        first ? 'jardin-1' : 'jardin-2',
+        state.mirrors.map((v, i) => puzzle(`mirror-${i}`, `Girar espejo ${i + 1} · ${mirrorPositions[v]}`)),
         'Objetivo · 1 Flor · 2 Estrella · 3 Hoja');
     }
     case 'bridge': {
       const first = state.first === 'bridge';
-      const hint = state.bellHint ? bellPattern.map(i => bells[i]).join(' → ') : 'Pulsa Ver patrón';
+      const hint = state.bellHint ? bellPattern.map(i => bells[i]).join(' → ') : 'Consulta el atril';
       return step(2, 'bridge', 'Repite el patrón de campanas',
-        first
-          ? 'Tu-lu. Nuestra primera pista viene del puente. Mira cómo llaman las campanas.'
-          : 'Bip-brrr. Con el sol en la brújula, sigamos las mariposas de luz.',
-        [puzzle('preview-bells', 'Ver patrón'), ...bells.map((name, i) => puzzle(`bell-${i}`, name))],
+        first ? 'puente-1' : 'puente-2',
+        [puzzle('preview-bells', 'Ver patrón'), ...bells.map((name, i) => puzzle(`bell-${i}`, `Tocar campana · ${name}`))],
         `${hint} · ${state.bellInput.length} de ${bellPattern.length}`);
     }
     case 'kite-choice':
-      return step(2, 'clearing', 'Encuentra la cometa',
-        '¡Bip-brrr! Una cometa se enredó en una rama baja. Podemos ayudarla o seguir.',
-        [puzzle('help-kite', 'Ayudar a la cometa'), puzzle('skip-kite', 'Seguir al Mirador')]);
-    case 'kite-help':
-      return step(2, 'clearing', 'Suelta las dos cintas',
-        'Tu-lu. Vamos despacio. Una cinta cada vez.',
-        ['Luna', 'Sol'].flatMap((name, i) => state.ribbons.includes(i) ? [] : [puzzle(`ribbon-${i}`, `Soltar cinta ${name}`)]),
-        `${state.ribbons.length} de 2 cintas sueltas`);
+    case 'kite-help': {
+      const started = state.phase === 'kite-help';
+      const ribbons = ['Luna', 'Sol'].flatMap((name, i) =>
+        state.ribbons.includes(i) ? [] : [puzzle(`ribbon-${i}`, `Soltar cinta ${name}`)]);
+      return step(2, 'clearing', started ? 'Suelta la otra cinta o sigue al Mirador' : 'Ayuda a la Cometa o ve al Mirador',
+        started ? 'cintas' : 'cometa',
+        [...ribbons, puzzle('skip-kite', 'Seguir al Mirador')],
+        started ? `${state.ribbons.length} de 2 cintas sueltas` : '');
+    }
     case 'focus':
       return step(3, 'lookout', 'Enfoca el telescopio',
-        state.companion
-          ? 'Tu-lu. Nuestra amiga ilumina las marcas hasta la estrella.'
-          : 'Bip-brrr. La estrella dibujada señala dónde enfocar.',
-        [
-          ...(state.focus > 0 ? [puzzle('focus-left', '← Ajustar')] : []),
-          ...(state.focus < 4 ? [puzzle('focus-right', 'Ajustar →')] : []),
-          puzzle('focus-check', 'Comprobar enfoque'),
-        ],
+        state.companion ? 'enfoque-amiga' : 'enfoque-sola',
+        [state.focus === focusTarget ? puzzle('focus-check', 'Confirmar enfoque') :
+          puzzle('focus-right', 'Ajustar telescopio')],
         `Posición ${state.focus + 1} de 5 · ${state.focus === focusTarget ? '✦ Estrella en el visor' : '○ Busca la estrella'}`);
     case 'calibrate':
-      return step(3, 'lookout', 'Calibra el faro',
-        '¡Tu-lu! Las tres piezas encajan. ¿Cómo encendemos la feria?',
+      return step(3, 'plaza', 'Regresa al faro de la plaza',
+        'faro',
         Object.entries(endings).map(([id, ending]) => ({
           id, label: `${ending.symbol} ${ending.name}`, detail: ending.detail,
         })));
     case 'fair':
-      return step(4, 'plaza', 'Vuelve a la Feria de las Luces',
-        `Bip-brrr. Guardé ${endings[state.ending].name} para la plaza. Allí nos esperan.`,
+      return step(4, 'plaza', 'Enciende la Feria de las Luces',
+        `plaza-${state.ending}`,
         [puzzle('open-fair', 'Encender la feria')]);
     case 'ending': {
       const sticker = state.first === 'garden' ? '✿ Pegatina de flor' : '❧ Pegatina de hoja';
       const kite = state.companion ? 'La cometa celebra contigo.' : 'La cometa llegó por su camino.';
-      return step(4, 'plaza', endings[state.ending].name, endings[state.ending].quote,
+      return step(4, 'plaza', endings[state.ending].name, `final-${state.ending}`,
         [puzzle('restart', 'Volver a jugar')], `${sticker} · ${kite}`);
     }
   }
@@ -165,6 +156,7 @@ export function playAction(state, id) {
       state.feedback = 'La cometa se une al paseo. Te ayudará a buscar la estrella.';
       return { gesture: 'surprise' };
     }
+    state.phase = 'kite-help';
     state.feedback = '¡Una cinta suelta!';
     return {};
   }
@@ -182,16 +174,10 @@ export function playAction(state, id) {
     case 'preview-bells':
       state.feedback = 'Mira bien las campanas.';
       return { preview: true };
-    case 'help-kite':
-      state.phase = 'kite-help';
-      break;
     case 'skip-kite':
       state.skippedKite = true;
       state.phase = 'focus';
       state.feedback = 'La cometa se queda a la sombra. Nos veremos en la feria.';
-      break;
-    case 'focus-left':
-      state.focus--;
       break;
     case 'focus-right':
       state.focus++;

@@ -3,6 +3,7 @@
 Run from the repository with Blender 5.3:
   blender -b --factory-startup --python-exit-code 1 --python blender/build.py
 Add -- --preview to render the map contact view as well.
+Add -- --map-only to keep the four interactive GLBs while rebuilding the map and editable source.
 """
 
 import json
@@ -385,18 +386,21 @@ def build():
     sys.dont_write_bytecode = True
     from map_scene import build_map, preview_map, bake_map
 
+    args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    layout = json.loads((SOURCE / "islands-layout.json").read_text(encoding="utf-8"))
     OUTPUT.mkdir(exist_ok=True)
     bpy.ops.wm.read_factory_settings(use_empty=True)
     factory = bpy.context.scene
-    world, regions_ = build_map(sys.modules[__name__])
+    world, regions_ = build_map(sys.modules[__name__], layout)
     bpy.data.scenes.remove(factory)
     materials = (paint("Marfil", "FFF0D7"), paint("Esmalte rosa", "ED628C", .34, .1),
                  paint("Latón satinado", "E6AC4B", .33, .38), paint("Menta luminosa", "7FD9CC", .36, .12, .14))
     deliveries = [(stem, *author(materials)) for stem, author in [
         ("r2kt", hero), ("cometa_companero", companion), ("faro_central", lighthouse), ("telescopio", telescope)]]
-    for stem, scene, owner, _ in deliveries:
-        export_collection(scene, owner, OUTPUT / f"{stem}.glb", True)
-    preview_map(sys.modules[__name__], world, {stem: root for stem, _, _, root in deliveries})
+    if "--map-only" not in args:
+        for stem, scene, owner, _ in deliveries:
+            export_collection(scene, owner, OUTPUT / f"{stem}.glb", True)
+    preview_map(sys.modules[__name__], world, {stem: root for stem, _, _, root in deliveries}, layout)
     for (stem, scene, owner, _), preview in zip(deliveries, ("saludo", "flotar", "modo_constelacion", "enfocado")):
         bpy.context.window.scene = scene
         end = 1
@@ -415,7 +419,6 @@ def build():
     bpy.ops.wm.save_as_mainfile(filepath=str(EDITOR / "La bitácora rosa.blend"))
     baked_scene, baked = bake_map(sys.modules[__name__], world, regions_)
     export_collection(baked_scene, baked, OUTPUT / "mapa_islas.glb", False)
-    args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     if "--preview" in args:
         bpy.context.window.scene = world
         world.render.filepath = str(EDITOR / "Mapa de las islas.png")

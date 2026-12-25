@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Grabaciones de R2-KT</title>
+  <style>
+    :root { color-scheme: dark; font: 1rem/1.5 system-ui, sans-serif; background: #232638; color: #fff7eb; }
+    main { max-width: 62rem; margin: auto; padding: 1.25rem; }
+    h1 { font-family: Georgia, serif; color: #ffcadd; }
+    a { color: #ffe3a2; }
+    .clips { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr)); gap: .75rem; }
+    article { border: 1px solid #ffffff3d; border-radius: .75rem; padding: .8rem; }
+    h3 { margin: 0 0 .35rem; font-size: 1rem; }
+    article p { margin: 0 0 .5rem; }
+    audio { display: block; width: 100%; margin: .25rem 0; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Grabaciones de R2-KT</h1>
+    <p><a href="../../">Volver al juego</a></p>
+    <h2>Voz</h2>
+    <div class="clips" id="voices"></div>
+    <h2>Pitidos, efectos y ambiente</h2>
+    <div class="clips" id="effects"></div>
+    <p id="status" role="status"></p>
+  </main>
+  <script type="module">
+    import { dialogueLines } from '../../src/dialogue.js';
+
+    const names = {
+      'bip-brrr': 'Pitido Bip-brrr', 'tu-lu': 'Pitido Tu-lu',
+      ambiente: 'Brisa y pájaros', rodar: 'Rodaje de R2-KT', objetivo: 'Campanilla de objetivo',
+      espejo: 'Clic de cristal', cinta: 'Roce de cinta', pieza: 'Pieza encontrada', aleteo: 'Aleteo de la Cometa',
+    };
+    const players = [];
+
+    try {
+      const response = await fetch('./optional.json');
+      if (!response.ok) throw new Error('Inventario no disponible');
+      for (const file of await response.json()) {
+        const key = file.split('/').at(-1).replace(/\.mp3$/, '');
+        const voice = dialogueLines[key];
+        const title = voice ? key.replaceAll('-', ' ') : names[key];
+        if (!title) continue;
+
+        const card = document.createElement('article');
+        const heading = document.createElement('h3');
+        heading.textContent = title;
+        card.append(heading);
+        if (voice) {
+          const words = document.createElement('p');
+          words.textContent = voice.text;
+          card.append(words);
+        }
+
+        const player = document.createElement('audio');
+        player.controls = true;
+        player.preload = 'none';
+        player.src = file;
+        player.setAttribute('aria-label', title);
+        player.addEventListener('play', () => players.forEach(other => { if (other !== player) other.pause(); }));
+        players.push(player);
+
+        const download = document.createElement('a');
+        download.href = file;
+        download.download = '';
+        download.textContent = 'Descargar MP3';
+        card.append(player, download);
+        document.querySelector(voice ? '#voices' : '#effects').append(card);
+      }
+    } catch {
+      document.querySelector('#status').textContent = 'No se pudo abrir el inventario de audio.';
+    }
+  </script>
+</body>
+</html>

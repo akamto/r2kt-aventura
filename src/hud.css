@@ -1,0 +1,186 @@
+:root {
+  color-scheme: dark;
+  font: 16px/1.35 system-ui, sans-serif;
+  color: #fff7eb;
+  background: #b6d5e5;
+  --panel: #25283ce8;
+  --line: #ffffff3d;
+  --muted: #e4dbe9;
+  --gold: #ffe3a2;
+  --pink: #ffcadd;
+  --edge: 16px;
+}
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; overflow: hidden; }
+button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
+button:focus-visible, #scene:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+.stage { position: relative; isolation: isolate; overflow: hidden; height: 100vh; height: 100dvh; }
+#scene { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+#scene:focus-visible { outline-offset: -3px; }
+
+.mission {
+  position: absolute;
+  top: max(var(--edge), env(safe-area-inset-top));
+  left: max(var(--edge), env(safe-area-inset-left));
+  width: min(230px, calc(100% - 76px));
+  pointer-events: none;
+}
+#minimap {
+  display: block;
+  width: clamp(94px, 16vmin, 144px);
+  height: auto;
+  border: 2px solid #fff3e0;
+  border-radius: 50%;
+  box-shadow: 0 3px 14px #242b4259;
+}
+.mission-card, .sound, .dialogue, .bell-cue, .feedback, .controls, .interact, .answers button {
+  border: 1px solid var(--line);
+  background: var(--panel);
+  border-radius: 12px;
+}
+.mission-card { margin-top: 8px; padding: 8px 11px; }
+.mission-card h1 { margin: 0 0 3px; font-size: .99rem; font-weight: 750; }
+.mission-card p { margin: 0; font-size: .81rem; color: var(--muted); }
+.mission-card p:first-of-type { display: flex; justify-content: space-between; gap: 5px; }
+#piece-count { color: var(--gold); font-variant-numeric: tabular-nums; }
+.mission-card .clue { margin-top: 5px; color: var(--gold); }
+.sound {
+  position: absolute;
+  z-index: 5;
+  top: max(var(--edge), env(safe-area-inset-top));
+  right: max(var(--edge), env(safe-area-inset-right));
+  width: 46px;
+  height: 46px;
+  font-size: 24px;
+}
+.sound[aria-pressed=true]::after {
+  content: '';
+  position: absolute;
+  left: 12px;
+  top: 21px;
+  width: 22px;
+  border-top: 2px solid var(--pink);
+  transform: rotate(-42deg);
+}
+.intro {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  padding: clamp(20px, 7vw, 64px);
+  background: #23263861;
+}
+.intro-card {
+  width: min(460px, 100%);
+  padding: clamp(20px, 5vw, 36px);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--panel);
+  text-align: center;
+  box-shadow: 0 15px 44px #1f253652;
+}
+.intro-card h1 {
+  margin: 0;
+  font: 700 clamp(1.65rem, 5vw, 2.45rem)/1.13 Georgia, serif;
+  color: var(--pink);
+}
+.intro-card p { margin: 12px 0 0; color: var(--muted); }
+#start-game {
+  min-width: 130px;
+  min-height: 48px;
+  margin-top: 20px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--gold);
+  color: #242032;
+  font-weight: 750;
+}
+#start-game:disabled { opacity: 0.6; cursor: default; }
+.stage:has(.intro:not([hidden])) :is(.mission, .controls, .joystick) { visibility: hidden; }
+.notice, .bell-cue, .feedback, .controls {
+  position: absolute;
+  text-align: center;
+  pointer-events: none;
+}
+.notice {
+  inset: 36% 10% auto;
+  z-index: 4;
+  color: #30243c;
+  background: #fff7eb;
+  border-radius: 12px;
+  padding: 12px;
+}
+.bell-cue { top: max(12px, env(safe-area-inset-top)); left: 50%; translate: -50%; margin: 0; padding: 6px 16px; color: var(--gold); font-weight: 750; }
+.feedback { top: 14%; right: var(--edge); max-width: min(250px, 40vw); margin: 0; padding: 6px 10px; font-size: .82rem; }
+.feedback:empty { display: none; }
+.controls { bottom: var(--edge); left: var(--edge); margin: 0; padding: 5px 9px; font-size: .75rem; color: var(--muted); }
+.touch-help { display: none; }
+.joystick {
+  display: none;
+  position: absolute;
+  left: max(16px, env(safe-area-inset-left));
+  bottom: max(18px, env(safe-area-inset-bottom));
+  width: clamp(76px, 16vmin, 100px);
+  aspect-ratio: 1;
+  place-items: center;
+  border: 2px solid #f5e1ed;
+  border-radius: 50%;
+  background: #25283c9e;
+  touch-action: none;
+  user-select: none;
+}
+.joystick span { width: 38%; aspect-ratio: 1; border-radius: 50%; background: #ffe3ed; pointer-events: none; }
+.interact, .answers { position: absolute; right: var(--edge); bottom: max(20px, env(safe-area-inset-bottom)); }
+.interact, .answers button { min-height: 44px; padding: 8px 14px; }
+.interact { color: var(--gold); font-weight: 720; }
+.answers { display: grid; gap: 6px; }
+.answers button { text-align: left; color: var(--gold); }
+.dialogue {
+  position: absolute;
+  left: 50%;
+  bottom: max(24px, env(safe-area-inset-bottom));
+  translate: -50%;
+  width: min(460px, 52vw);
+  padding: 9px 16px 3px;
+  text-align: center;
+  background: #232638dc;
+}
+.dialogue strong { color: var(--pink); font-size: .79rem; }
+.dialogue p { margin: 3px 0 0; text-wrap: pretty; }
+#advance {
+  min-height: 44px;
+  padding-inline: 12px;
+  border: 0;
+  background: transparent;
+  color: var(--gold);
+  font-size: .85rem;
+  border-radius: 6px;
+}
+.stage:has(.dialogue:not([hidden])) .controls,
+.stage:has(.answers:not([hidden])) .joystick { visibility: hidden; }
+@media (max-width: 760px) {
+  .stage:has(.answers:not([hidden])) .dialogue {
+    left: var(--edge);
+    width: calc(100% - 180px);
+    translate: none;
+  }
+}
+@media (pointer: coarse) {
+  .joystick { display: grid; }
+  .desktop-help { display: none; }
+  .touch-help { display: inline; }
+  .controls { left: auto; right: var(--edge); bottom: 76px; }
+  .dialogue { bottom: max(18px, env(safe-area-inset-bottom)); }
+}
+@media (max-width: 520px) {
+  :root { --edge: 10px; }
+  .mission { width: min(204px, 63vw); }
+  .bell-cue { top: 28%; }
+  .feedback { top: 33%; right: var(--edge); }
+  .dialogue { left: 102px; right: var(--edge); width: auto; translate: none; }
+  .stage:has(.answers:not([hidden])) .dialogue { right: 164px; width: auto; }
+  .answers { width: 145px; }
+  .answers button { padding-inline: 7px; }
+}

@@ -1,0 +1,11 @@
+{
+  "islands": {
+    "plaza": { "x": 0, "z": 0, "height": 0, "scale": 1.64 },
+    "garden": { "x": -34, "z": 0, "height": 0, "scale": 1.504 },
+    "bridge": { "x": 34, "z": 0, "height": 0, "scale": 1.504 },
+    "clearing": { "x": 0, "z": 34, "height": 0, "scale": 1.504 },
+    "lookout": { "x": 0, "z": -34, "height": 3.2, "scale": 1.504 }
+  },
+  "path": { "start": 9.55, "end": 25.2, "halfWidth": 1.92 },
+  "ramp": { "start": 10.42, "end": 24.48 }
+}

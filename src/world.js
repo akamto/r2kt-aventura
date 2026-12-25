@@ -1,50 +1,8 @@
 import * as THREE from 'three';
 import { createAnimator, modelMaterials, placeModel } from './assets.js';
 import { bells, focusTarget, mirrorGoal } from './story.js';
-
-export const points = {
-  plaza: new THREE.Vector3(0, 0, 0),
-  garden: new THREE.Vector3(-17, 0, 0),
-  bridge: new THREE.Vector3(17, 0, 0),
-  clearing: new THREE.Vector3(0, 0, 17),
-  lookout: new THREE.Vector3(0, 3.2, -17),
-};
-
-const regions = [
-  [-5.7, 5.7, -5.7, 5.7],
-  [-22.4, -12, -5, 5], [12, 22.4, -5, 5],
-  [-5, 5, 12, 22.4], [-5, 5, -22.4, -13.6],
-  [-12.2, -5.5, -2, 2], [5.5, 12.2, -2, 2],
-  [-2, 2, 5.5, 12.2], [-2, 2, -13.8, -5.5],
-];
-
-export const floorHeight = (x, z) => 3.2 * THREE.MathUtils.clamp((-z - 5.7) / 8, 0, 1);
-export const isWalkable = (x, z) => regions.some(([a, b, c, d]) => x >= a && x <= b && z >= c && z <= d);
-
-function arm(x, z) {
-  if (x < -5.65) return 'garden';
-  if (x > 5.65) return 'bridge';
-  if (z > 5.65) return 'clearing';
-  if (z < -5.65) return 'lookout';
-  return 'plaza';
-}
-
-export function walkingRoute(from, to) {
-  const start = arm(from.x, from.z);
-  const end = arm(to.x, to.z);
-  if (start === end && (start === 'plaza' || (
-    Math.abs(start === 'garden' || start === 'bridge' ? from.z : from.x) <= 1.8 &&
-    Math.abs(start === 'garden' || start === 'bridge' ? to.z : to.x) <= 1.8
-  ))) return [to];
-
-  const route = [];
-  if (start !== 'plaza') route.push(start === 'garden' || start === 'bridge'
-    ? new THREE.Vector3(from.x, 0, 0) : new THREE.Vector3(0, 0, from.z));
-  if (start !== end) route.push(points.plaza);
-  if (end !== 'plaza') route.push(end === 'garden' || end === 'bridge'
-    ? new THREE.Vector3(to.x, 0, 0) : new THREE.Vector3(0, 0, to.z));
-  return [...route, to];
-}
+import { floorHeight, layout, points } from './navigation.js';
+import { createLandscape } from './landscape.js';
 
 const paints = new Map();
 function paint(color) {
@@ -71,7 +29,7 @@ function group(parent, x, y, z) {
   return g;
 }
 
-function sign(parent, lines, x, y, z, color = '#52394f', width = 4.7) {
+function sign(parent, lines, x, y, z, color = '#52394f', width = 2.45) {
   const canvas = document.createElement('canvas');
   canvas.width = Math.min(512, Math.max(100, 46 + Math.max(...lines.map(line => line.length)) * 24));
   canvas.height = lines.length * 64;
@@ -94,6 +52,7 @@ function sign(parent, lines, x, y, z, color = '#52394f', width = 4.7) {
   sprite.material.map.colorSpace = THREE.SRGBColorSpace;
   sprite.position.set(x, y, z);
   sprite.scale.set(width, width * canvas.height / canvas.width, 1);
+  sprite.userData.signRange = width >= 2 ? 10 : 6.2;
   parent.add(sprite);
   return sprite;
 }
@@ -103,12 +62,12 @@ const finalPalettes = {
   carnaval: [0xffc7cf, 0xffbbd0, 0xffd26b],
   susurro: [0xffdfca, 0xffc4a4, 0xffe7b6],
 };
-const normalPalette = [0xe3d2ee, 0xffeee2, 0xffe4aa];
+const normalPalette = [0xd0e6f4, 0xffeee2, 0xffe4aa];
 
 export function createWorld(scene, models) {
   const world = new THREE.Group();
   scene.add(world);
-  const walkMeshes = [];
+  const landscape = createLandscape(scene);
   const interactables = [];
   const animations = [];
   const spawn = (name, parent, x, y, z, scale, yaw) => placeModel(models[name], parent, x, y, z, scale, yaw);
@@ -118,44 +77,29 @@ export function createWorld(scene, models) {
     animations.push({ object, animator });
     return { object, animator };
   }
-  function interactive(object, action) {
+  function interactive(object, action, radius = 0) {
     object.userData.action = action;
+    object.userData.radius = radius;
     interactables.push(object);
     return object;
   }
 
   spawn('mapa_islas', world);
-  // El terreno de Blender es visual. El plano de navegación mantiene la altura de los controles.
-  const navMaterial = new THREE.MeshBasicMaterial({ visible: false });
-  regions.forEach(([a, b, c, d], index) => {
-    if (index === 8) {
-      const geometry = new THREE.BufferGeometry();
-      geometry.setAttribute('position', new THREE.Float32BufferAttribute([
-        a, floorHeight(a, c), c, a, floorHeight(a, d), d, b, floorHeight(b, d), d, b, floorHeight(b, c), c,
-      ], 3));
-      geometry.setIndex([0, 1, 2, 0, 2, 3]);
-      geometry.computeVertexNormals();
-      walkMeshes.push(mesh(world, geometry, navMaterial));
-      return;
-    }
-    const y = index === 4 ? 3.2 : 0;
-    walkMeshes.push(mesh(world, new THREE.BoxGeometry(b - a, 0.30, d - c),
-      navMaterial, (a + b) / 2, y - 0.15, (c + d) / 2));
-  });
-
   for (const x of [-1.57, 1.57]) {
-    for (const z of [-6.62, -10.1, -13.48]) spawn('farolillo', world, x, floorHeight(x, z), z, 0.55);
+    for (let z = -layout.path.start - 2; z > -layout.path.end; z -= 4) {
+      spawn('farolillo', world, x, floorHeight(x, z), z, 0.55);
+    }
   }
   // Taller / Plaza
   const plaza = group(world, 0, 0, 0);
-  sign(plaza, ['Taller / Plaza'], -1.6, 3.66, -4.1);
+  sign(plaza, ['Taller / Plaza'], -1.6, 2.27, -4.1);
   spawn('mesa_taller', plaza, -3.69, 0.019, -3.56, 1.17, 0.12);
   spawn('banco_madera', plaza, -3.90, 0.019, 3.63, 1, Math.PI / 2.8);
   spawn('arbusto', plaza, 4.12, 0.019, 3.53, 0.81);
   const compassStand = group(plaza, -1.78, 0, -1.68);
   cylinder(compassStand, 0, 0.39, 0, 0.67, 0.77, 0.67, 0xa26587, 12);
   const compass = animated('brujula_cristal', compassStand, 0, 0.74, 0, 1.66);
-  interactive(compass.object, 'wake');
+  interactive(compass.object, 'wake', 0.82);
   mesh(compass.object, new THREE.CylinderGeometry(0.55, 0.55, 0.48, 12),
     new THREE.MeshBasicMaterial({ visible: false }), 0, 0.09, 0);
   const fragments = ['fragmento_sol', 'fragmento_eco', 'fragmento_brisa'];
@@ -169,8 +113,8 @@ export function createWorld(scene, models) {
   lampPositions.forEach(([x, z]) => spawn('farolillo', plaza, x, 0.018, z, 0.94));
 
   // Invernadero
-  const garden = group(world, -17, 0, 0);
-  sign(garden, ['Invernadero', 'de Linternas'], 0, 3.85, -3.95, '#376658');
+  const garden = group(world, ...points.garden.toArray());
+  sign(garden, ['Invernadero', 'de Linternas'], 0, 2.43, -3.95, '#376658');
   for (let i = 0; i < 4; i++) {
     const x = -3.4 + i * 1.12;
     spawn(i % 2 ? 'farolillo' : 'arbusto', garden, x, 0.019, 3.15, 0.75, Math.PI);
@@ -178,7 +122,7 @@ export function createWorld(scene, models) {
   const flower = animated('flor_metalica', garden, 0, 0.019, -2.95, 1.56);
   const mirrors = [-2.56, 0, 2.56].map((x, i) => {
     const model = interactive(spawn('reflector_espejo', garden, x, 0.019, -0.60, 1.12), `mirror-${i}`);
-    sign(model, [String(i + 1)], 0, 1.76, 0, '#376658', 0.88);
+    sign(model, [String(i + 1)], 0, 1.51, 0, '#376658', 0.52);
     return {
       model, pivot: model.getObjectByName('espejo_pivot'),
       lights: modelMaterials(model, mat => mat.name === 'espejo_lente_mat', true),
@@ -196,8 +140,8 @@ export function createWorld(scene, models) {
   });
 
   // Puente de los Ecos
-  const bridge = group(world, 17, 0, 0);
-  sign(bridge, ['Puente de los Ecos'], 0, 3.55, -4.13, '#574574');
+  const bridge = group(world, ...points.bridge.toArray());
+  sign(bridge, ['Puente de los Ecos'], 0, 2.33, -4.13, '#574574');
   spawn('banco_madera', bridge, 3.64, 0.019, 2.86, 0.92, -0.57);
   spawn('arbusto', bridge, -2.61, 0.019, -3.52, 0.70);
   const bellBodies = [-2.55, 0, 2.55].map((x, i) => {
@@ -206,9 +150,13 @@ export function createWorld(scene, models) {
     const colors = [0xb2e4c4, 0xb3d6fc, 0xffce81];
     modelMaterials(bell.object.getObjectByName('campana'), material => material.color, true)
       .forEach(material => material.color.lerp(new THREE.Color(colors[i]), 0.48));
-    const label = sign(bell.object, [bells[i]], 0, 1.45, 0, '#574574', 1.13);
+    const label = sign(bell.object, [bells[i]], 0, 1.44, 0, '#574574', 0.74);
     return { ...bell, label, labelScale: label.scale.clone() };
   });
+  const stand = interactive(group(bridge, 0, 0, 1.30), 'preview-bells');
+  cylinder(stand, 0, 0.39, 0, 0.09, 0.32, 0.77, 0x8c6358);
+  box(stand, 0, 0.80, 0, 0.75, 0.11, 0.55, 0xd3a878).rotation.x = -0.22;
+  sign(stand, ['Ver patrón'], 0, 1.17, 0, '#574574', 0.97);
   const butterflies = Array.from({ length: 5 }, (_, i) => {
     const butterfly = group(bridge, -3.6 + i * 1.52, 0.9, 2.81);
     for (const side of [-1, 1]) {
@@ -220,8 +168,8 @@ export function createWorld(scene, models) {
   });
 
   // Claro y cometa
-  const clearing = group(world, 0, 0, 17);
-  sign(clearing, ['Claro de la Cometa'], 1.7, 3.45, 3.25, '#4d6249');
+  const clearing = group(world, ...points.clearing.toArray());
+  sign(clearing, ['Claro de la Cometa'], 1.7, 2.06, 3.25, '#4d6249');
   const tree = animated('arbol_estilizado', clearing, -3.35, 0.019, 2.67, 1.07);
   tree.animator.play('brisa');
   spawn('arbol_estilizado', clearing, 3.75, 0.019, 1.73, 0.91, 1.4);
@@ -230,19 +178,18 @@ export function createWorld(scene, models) {
   const parked = animated('cometa_companero', clearing, -2.64, 1.86, 2.87, 1.10);
   parked.animator.play('flotar');
   parked.object.rotation.z = 0.23;
-  interactive(parked.object, 'help-kite');
   const ribbons = [0xe991be, 0xeabf73].map((c, i) => {
     const ribbon = interactive(box(clearing, -2.58 + i * 0.68, 0.77, 2.63, 0.48, 0.17, 0.17, c), `ribbon-${i}`);
     ribbon.rotation.z = i === 0 ? 0.53 : -0.46;
-    sign(ribbon, [i === 0 ? 'Luna' : 'Sol'], 0, 0.54, 0, '#4d6249', 1.14);
+    sign(ribbon, [i === 0 ? 'Luna' : 'Sol'], 0, 0.54, 0, '#4d6249', 0.64);
     return ribbon;
   });
   const friend = animated('cometa_companero', world, 0, 1.69, 0, 1.21);
   const guest = animated('cometa_companero', plaza, 2.56, 1.53, -1.62, 1.16);
 
   // Observatorio
-  const lookout = group(world, 0, 3.2, -17);
-  sign(lookout, ['Mirador de las Nubes'], 0, 4.29, -4.1, '#5e4881');
+  const lookout = group(world, ...points.lookout.toArray());
+  sign(lookout, ['Mirador de las Nubes'], 0, 2.29, -4.1, '#5e4881');
   spawn('farolillo', lookout, -3.44, 0.02, -2.68, 0.91);
   const scope = animated('telescopio', lookout, 0, 0.14, -2.1, 1.62);
   interactive(scope.object, 'focus-check');
@@ -266,7 +213,7 @@ export function createWorld(scene, models) {
   const collectedFor = [-1, -1, -1];
 
   const beacon = animated('faro_central', plaza, 2.98, 0.019, -3.36, 1.08, -0.35);
-  interactive(beacon.object, 'open-fair');
+  interactive(beacon.object, 'open-fair', 1.22);
   const beaconMaterials = modelMaterials(beacon.object, material => material.emissive && material.emissive.getHex() !== 0, true)
     .map(material => ({ material, intensity: material.emissiveIntensity, original: material.emissive.clone() }));
   const garland = animated('banderines', plaza, 0, 0.019, -2.56, 1.72);
@@ -293,17 +240,8 @@ export function createWorld(scene, models) {
   const colors = [new THREE.Color(0xffd683), new THREE.Color(0xf69bc4), new THREE.Color(0xabd8e0)];
   for (let i = 0; i < count; i++) particles.setColorAt(i, colors[i % 3]);
 
-  const clouds = group(scene, 0, 0, 0);
-  const cloudPaint = new THREE.MeshBasicMaterial({ color: 0xf6e6f4 });
-  for (let i = 0; i < 12; i++) {
-    const angle = i * 2.40;
-    const r = 27 + (i % 4) * 4.2;
-    const cloud = group(clouds, Math.cos(angle) * r, -2.4 + (i % 3) * 1.05, Math.sin(angle) * r);
-    for (let j = -1; j <= 1; j++) {
-      const blob = mesh(cloud, new THREE.SphereGeometry(1.48, 10, 6), cloudPaint, j * 1.62, j === 0 ? 0.36 : 0, 0);
-      blob.scale.set(1.28, 0.58, 0.88);
-    }
-  }
+  const signs = [];
+  world.traverse(node => { if (node.userData.signRange) signs.push(node); });
 
   let motionTime = 0;
   let previousPhase = '';
@@ -312,18 +250,13 @@ export function createWorld(scene, models) {
   let friendOn = false;
   let friendFlash = null;
   const assetPosition = new THREE.Vector3();
-  const marker = mesh(world, new THREE.RingGeometry(1.32, 1.45, 30),
-    new THREE.MeshBasicMaterial({ color: 0xfff0a8, transparent: true, opacity: 0.96, side: THREE.DoubleSide }));
-  marker.rotation.x = -Math.PI / 2;
   const background = new THREE.Color(normalPalette[0]);
   const skyLight = new THREE.Color(normalPalette[1]);
   const beamColor = new THREE.Color(normalPalette[2]);
 
   return {
-    walkMeshes, interactables,
-    sync(state, place, reduced) {
-      marker.position.copy(points[place]);
-      marker.position.y += place === 'plaza' ? 0.11 : 0.086;
+    interactables,
+    sync(state, reduced) {
       if (previousPhase === 'wake' && state.phase === 'route' && !reduced) {
         compass.animator.play('aguja_girar', { once: true, restart: true });
       }
@@ -345,7 +278,9 @@ export function createWorld(scene, models) {
       if (open && reduced) flowerAction.time = flowerAction.getClip().duration;
       butterflies.forEach(butterfly => { butterfly.visible = state.collected.includes('echo'); });
       parked.object.visible = !state.companion && state.phase !== 'ending';
-      ribbons.forEach((ribbon, i) => { ribbon.visible = state.phase === 'kite-help' && !state.ribbons.includes(i); });
+      ribbons.forEach((ribbon, i) => {
+        ribbon.visible = ['kite-choice', 'kite-help'].includes(state.phase) && !state.ribbons.includes(i);
+      });
       friendOn = state.companion;
       if (!friendOn) friend.object.visible = false;
       if (friendOn && previousPhase === 'kite-help' && !reduced) {
@@ -355,7 +290,6 @@ export function createWorld(scene, models) {
       if (guest.object.visible) guest.animator.play('flotar');
       companionHints.forEach(light => { light.visible = state.companion; });
       activeFinal = state.phase === 'ending' ? state.ending : null;
-      marker.visible = !activeFinal;
       garland.object.visible = activeFinal === 'carnaval';
       if (garland.object.visible) garland.animator.play('ondear');
       starMap.visible = activeFinal === 'constelacion';
@@ -390,20 +324,24 @@ export function createWorld(scene, models) {
         label.scale.copy(labelScale).multiplyScalar(i === index ? 1.35 : 1);
       });
     },
-    update(state, player, dt, reduced, lights) {
+    update(state, player, dt, reduced, { key, camera }) {
       motionTime += dt;
       const t = reduced ? 0 : motionTime;
       const fade = 1 - Math.exp(-4 * dt);
       scene.background.lerp(background, fade);
       scene.fog.color.copy(scene.background);
-      lights.key.color.lerp(skyLight, fade);
-      lights.key.intensity = THREE.MathUtils.lerp(lights.key.intensity, activeFinal === 'susurro' ? 0.96 : 1.62, fade);
+      landscape.update(camera, scene.fog.color, t);
+      key.color.lerp(skyLight, fade);
+      key.intensity = THREE.MathUtils.lerp(key.intensity, activeFinal === 'susurro' ? 0.96 : 1.62, fade);
       beaconMaterials.forEach(({ material, intensity, original }) => {
         material.emissive.lerp(activeFinal ? beamColor : original, fade);
         material.emissiveIntensity = intensity * (activeFinal ? 1.20 : 0.70);
       });
-      marker.material.opacity = 0.83 + Math.sin(t * 2.1) * 0.12;
-      marker.scale.setScalar(1 + Math.sin(t * 2.1) * 0.055);
+      signs.forEach(sign => {
+        sign.getWorldPosition(assetPosition);
+        sign.visible = assetPosition.distanceToSquared(player.position) < sign.userData.signRange ** 2 &&
+          assetPosition.distanceToSquared(camera.position) > 3.2 ** 2;
+      });
       mirrors.forEach(({ pivot, lights: lens }, i) => {
         const aligned = state.mirrors[i] === mirrorGoal[i];
         const angle = [0, -0.74, 0.74][state.mirrors[i]];

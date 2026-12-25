@@ -31,16 +31,16 @@ Invernadero de Linternas ────────── Taller/Plaza ───�
                                    Claro de la Cometa
 ```
 
-El Taller/Plaza es el punto de partida, el centro de los cuatro caminos y el lugar de la Feria. La primera decisión elige el orden en que se recorren el Invernadero y el Puente. En el Claro se decide si ayudar a la Cometa. En el Mirador se enfoca el telescopio y se calibra el faro antes de volver a la plaza.
+El Taller/Plaza es el punto de partida, el centro de los cuatro caminos y el lugar de la Feria. El orden de llegada al Invernadero y al Puente fija la primera decisión. Se puede visitar el Claro para ayudar a la Cometa o tomar el camino del Mirador. Tras enfocar el telescopio, se vuelve a la plaza para calibrar el faro.
 
 ### Actos y consecuencias jugables
 
 | Acto | Lugar y acción | Decisión y consecuencia |
 | --- | --- | --- |
-| 1. El taller del alba | Se abre la bitácora en la plaza. Al despertar la brújula, R2-KT presenta las dos rutas. | **Decisión 1.** El primer destino cambia la pista, el diálogo y la pegatina del cierre. Invernadero deja una flor y Puente deja una hoja. |
-| 2. La travesía doble | En el Invernadero se alinean tres espejos para abrir la flor y obtener el Sol de papel. En el Puente se reproduce un patrón de campanas para obtener el Eco de cristal. Tras ambas rutas, se visita el Claro. | **Decisión 2.** Ayudar a la Cometa soltando dos cintas permite que acompañe a R2-KT y facilite el enfoque. Si se sigue directo, la Cometa llega a la Feria por su cuenta. Las dos opciones permiten continuar. |
-| 3. El mirador de las nubes | Se ajusta el telescopio hasta la estrella para obtener la Brisa de tinta. Con la Cometa, el visor empieza a un ajuste del objetivo. Sin ella, empieza a tres. | **Decisión 3.** Con las tres piezas se calibra el faro en modo Constelación, Carnaval o Susurro. Después, se vuelve a la plaza. |
-| 4. La Feria de las Luces | «Encender la feria» muestra un mapa estelar en Constelación, banderines y confeti en Carnaval o farolillos en Susurro. | El cierre recoge la pegatina y la elección de la Cometa. Cambian el diálogo de R2-KT, la iluminación y la pista sonora si se ha activado el sonido. «Volver a jugar» reinicia la aventura. |
+| 1. El taller del alba | R2-KT despierta la brújula en la plaza. El minimapa indica las dos rutas. | **Decisión 1.** La primera isla a la que se llega cambia la pista, el diálogo y la pegatina del cierre. Invernadero deja una flor y Puente deja una hoja. |
+| 2. La travesía doble | En el Invernadero se alinean tres espejos para abrir la flor y obtener el Sol de papel. En el Puente se puede consultar el patrón en el atril y repetirlo en las campanas para obtener el Eco de cristal. | **Decisión 2.** Soltar las cintas del Claro permite que la Cometa acompañe a R2-KT y facilite el enfoque. Si se toma el camino al Mirador, la Cometa llega a la Feria por su cuenta. |
+| 3. El mirador de las nubes | Se ajusta el telescopio hasta la estrella para obtener la Brisa de tinta. Con la Cometa, el visor empieza a un ajuste del objetivo. Sin ella, empieza a tres. | Las tres piezas permiten regresar al faro de la plaza y calibrar la Feria. |
+| 4. La Feria de las Luces | **Decisión 3.** Junto al faro se elige Constelación, Carnaval o Susurro. Al encenderlo, aparece un mapa estelar, banderines y confeti o farolillos, respectivamente. | El cierre recoge la pegatina y la elección de la Cometa. Cambian el diálogo de R2-KT, la iluminación y la pista sonora si se ha activado el sonido. «Volver a jugar» junto al faro reinicia la aventura. |
 
 Los tres finales están disponibles con cualquier combinación previa. El flujo y sus decisiones se pueden consultar en [src/story.js](../src/story.js) y la puesta en escena en [src/world.js](../src/world.js).
 
@@ -205,6 +205,46 @@ Identifica la versión y el entorno de prueba. Recoge qué acciones hiciste, qu�
 
 **Veredicto** — Pendiente de verificación en móvil físico.
 
+### Verificación de la aventura en tercera persona
+
+- **Fase** — Revisión y pruebas.
+- **Prompt principal empleado** — Prueba final de `plan-mejoras-r2kt-v2.md`.
+- **Resultado obtenido** — En Node pasaron las 12 combinaciones de ruta, Cometa y final. En Chromium se completó el recorrido con Invernadero primero, Cometa, Carnaval y reinicio. Con toque emulado se completó el recorrido con Puente primero, ruta directa, Susurro y reinicio. También se verificó el giro por arrastre y que la cámara se acorta sobre la rampa al ampliar la distancia.
+- **Aceptado y por qué** — Se comprobó el progreso sin panel de acciones, con los avisos locales, el teclado y el joystick emulado. El patrón del atril se pudo seguir con sonido silenciado y movimiento reducido.
+- **Descartado y por qué** — En el ajuste de proximidad se conservaron las colisiones de la brújula y del faro. Los espejos y las campanas siguen dejando paso libre para recorrer los puzles.
+- **Errores detectados** — En la primera partida de escritorio, R2-KT se ocultó dentro de la base del faro. En el recorrido táctil, la automatización continuó empujando el joystick después de alcanzar algunos destinos.
+- **Mejoras aplicadas** — La brújula y el faro detienen el movimiento a una distancia menor que el alcance de interacción. El guion táctil comprueba la posición después de soltar el joystick.
+
+#### Checklist de r2kt-lore-guard · Tercera persona
+
+1. **Sí.** R2-KT guía el juego, mantiene los pitidos y habla de sus cables y pegatinas. El saludo y la sorpresa siguen ligados a hitos.
+2. **Sí.** Las 12 combinaciones mantienen los cuatro actos y las tres decisiones.
+3. **Sí.** Llegar primero cambia el orden y la pegatina, ayudar a la Cometa facilita el telescopio y calibrar el faro cambia el cierre.
+4. **Sí.** Los diálogos se mantienen amables. El reintento ofrece una pista y ambas rutas de la Cometa tienen un cierre tranquilo.
+5. **Pendiente en móvil físico.** Se comprobó la interacción por teclado y con toque emulado. El puente usa rótulos y el final admite teclas, clic o toque.
+
+**Veredicto** — Pendiente de verificación en móvil físico.
+
+### Verificación del plan de sonido
+
+- **Fase** — Revisión y pruebas.
+- **Prompt principal empleado** — Prueba final de `plan-sonido-r2kt.md`.
+- **Resultado obtenido** — Se verificaron los 17 identificadores y sus subtítulos en 12 combinaciones de historia. Chromium reprodujo los tres MP3 de cierre tras «Jugar» y verificó parar con M y reactivar desde el icono. Se completó una partida silenciada desde el inicio hasta Carnaval y el reinicio, sin solicitudes de MP3 ni fuentes de sonido iniciadas. En toque emulado se usaron grabaciones de prueba interceptadas solo por el navegador para comprobar que «Continuar» corta una secuencia y que reactivar el sonido no la repite.
+- **Aceptado y por qué** — Las pruebas simuladas comprobaron pitido antes de voz, bajada de la mezcla de fondo, cancelación de tomas que aún se están cargando, funcionamiento de bucles y silencio ante archivos ausentes.
+- **Descartado y por qué** — Las grabaciones de prueba solo midieron el control de reproducción. La claridad del doblaje requiere las tomas reales.
+- **Errores detectados** — El primer recorrido automatizado se detuvo frente al faro porque esperaba una distancia menor que la del aviso. Al ajustar la prueba al alcance de interacción, la partida pasó. Quedan pendientes las grabaciones, la comprobación en un móvil físico y la escucha por una persona ajena al grupo.
+- **Mejoras aplicadas** — Se conservó la misma fuente para los subtítulos y sus identificadores. El silencio cancela tanto las pistas activas como las programadas.
+
+#### Checklist de r2kt-lore-guard · Sonido
+
+1. **Sí.** El texto conserva los pitidos, los cables de colores y la pegatina, y los gestos siguen en sus escenas.
+2. **Sí.** Las 12 combinaciones conservaron los cuatro actos y las tres decisiones.
+3. **Sí.** La primera ruta cambia la pegatina, la Cometa facilita el enfoque y cada modo tiene su propio cierre.
+4. **Sí en el guion.** Las frases son amables y las pistas escritas permiten repetir los puzles. La revisión de la voz queda pendiente con la grabación real.
+5. **Pendiente en móvil físico.** Los controles de audio y los diálogos se verificaron con teclado, ratón y toque emulado.
+
+**Veredicto** — Pendiente de verificación del doblaje y el móvil físico.
+
 ## Fase 4. Refinamiento
 
 Enlaza el hallazgo que motiva el cambio, conserva el prompt revisado y explica qué se modificó y por qué.
@@ -329,6 +369,35 @@ Enlaza el hallazgo que motiva el cambio, conserva el prompt revisado y explica q
 - **Errores detectados** — El diseño inicial identificaba el Mirador como sede de la Feria y describía mecánicas que la versión jugable no ejecuta.
 - **Mejoras aplicadas** — El prompt v1 se conserva como histórico y las pruebas actuales están separadas de las pendientes.
 
+### Plan v2 · Aventura en tercera persona
+
+- **Fase** — Refinamiento.
+- **Prompt principal empleado** — «Impleméntalo», con los seis apartados de `plan-mejoras-r2kt-v2.md`. El commit local `c5fa7d5` marca el punto de partida.
+- **Resultado obtenido** — Se recorre el mapa en tercera persona. Las acciones se activan junto a los objetos y las tres respuestas se muestran al calibrar el faro.
+- **Aceptado y por qué** — La brújula, los espejos, el atril, las campanas, las cintas, el telescopio y el faro tienen un aviso propio. Los hitos permanecen visibles en el minimapa durante el juego.
+- **Descartado y por qué** — Se retiraron el encuadre automático por zona y los botones de traslado. La primera llegada es una elección que se hace caminando.
+- **Errores detectados** — Los rótulos de tamaño anterior podían tapar a R2-KT desde la cámara cercana. Se redujeron y se condicionó su visibilidad a la distancia.
+- **Mejoras aplicadas** — La tabla registra la petición, el cambio y su comprobación por apartado.
+
+| Apartado | Cambios y comprobación |
+| --- | --- |
+| 1. Cámara con el ratón | Distancia inicial 7, inclinación limitada y zoom con rueda. En Chromium se comprobó la captura al pulsar el lienzo, el giro sin arrastre y el movimiento con WASD. En pantallas táctiles hay captura independiente para el joystick y la cámara. |
+| 2. Minimapa y misión | El mapa circular muestra la flecha de R2-KT y los rombos del objetivo. Debajo figuran la misión, la distancia por los caminos y las piezas recogidas. Se comprobó el arranque en escritorio y toque emulado. |
+| 3. Interactuar con el mundo | El aviso de proximidad usa F o toque. El primer destino se registra al llegar y el camino al Mirador admite continuar sin ayudar. El Puente usa un atril físico para la vista previa. Se comprobó la brújula, la llegada y la resolución de ambos puzles con teclado. |
+| 4. Diálogo abajo | El diálogo de R2-KT ocupa el borde inferior y se puede avanzar con F, clic o toque. Las tres respuestas aparecen a la derecha junto al faro. Se comprobó el avance con F y se revisó el encuadre en las capturas. |
+| 5. Un mapa grande de verdad | La separación entre centros pasó de 17 a 34 m y las bases de las islas se ampliaron 1,6 veces en planta. [El plano compartido](../assets/islands-layout.json) fija las islas y la rampa para Blender y el juego. La reimportación en Blender encontró superficie en las 10.085 muestras transitables. |
+| 6. Llenar el vacío | Cielo degradado, nubes, siluetas de islas, hierba, flores, piedras, árboles y guías de camino. La vegetación y el cielo usan geometría sencilla y lotes de instancias. El movimiento de nubes, hojas y mariposas se congela con movimiento reducido. Se revisó la vista de la plaza en escritorio y móvil emulado. |
+
+### Plan de sonido y doblaje
+
+- **Fase** — Refinamiento.
+- **Prompt principal empleado** — «Impleméntalo», con `plan-sonido-r2kt.md`. El plan pide iniciar el audio con «Jugar», mantener el texto, cortar la voz al avanzar y omitir cualquier grabación ausente.
+- **Resultado obtenido** — Se añadió una pantalla inicial y un control de silencio siempre visible con atajo M. El juego conserva las campanas y las músicas del blockout. La mezcla baja la música y el ambiente durante una toma de voz.
+- **Aceptado y por qué** — El [guion definitivo](../src/dialogue.js) liga los 17 nombres de MP3, el pitido y el subtítulo en una única fuente. Las pistas y decisiones siguen visibles con el sonido silenciado.
+- **Descartado y por qué** — La pegatina de cada recorrido y el regreso a la plaza de las tomas de cierre se ajustaron al flujo actual. La primera isla concede una sola pegatina y las tres respuestas se eligen al llegar al faro. El aviso de regreso al faro se mantiene por escrito.
+- **Errores detectados** — Faltan 17 grabaciones de voz, 2 pitidos y 7 efectos o ambientes. Esas pistas quedan en silencio. El [inventario de audio](../assets/audio/README.md) describe sus rutas y el origen de los seis MP3 existentes.
+- **Mejoras aplicadas** — La [mezcla de audio](../src/game-audio.js) cancela las tomas pendientes al avanzar, silenciar o esconder la pestaña. Las grabaciones opcionales entran por un inventario explícito cuando estén disponibles.
+
 ## Fase 5. Versión final
 
 Identifica la entrega, enlaza las comprobaciones realizadas y sintetiza las mejoras que se mostrarán en la demostración.
@@ -362,3 +431,27 @@ Las capturas de partida anteriores al plan corresponden al commit `da4bce8`.
 | La bitácora guía desde el inicio | El objetivo y la primera acción quedaban ocultos. [Inicio anterior](evidencias/antes-inicio.png) | Se ven el diálogo y «Despertar la brújula» al abrir. R2-KT queda encuadrada con el panel abierto. [Inicio actualizado](evidencias/despues-inicio.png) |
 | El Puente propone un reto amable | La solución completa estaba escrita desde el principio. [Puente anterior](evidencias/antes-puente.png) | «Ver patrón» muestra las campanas una a una. Tras un fallo se ve la secuencia escrita. [Puente actualizado](evidencias/despues-puente.png) · [Ayuda tras el fallo](evidencias/despues-ayuda-puente.png) |
 | El primer camino deja un recuerdo | Carnaval se cerraba con el diálogo y el resultado de la Cometa. [Carnaval anterior](evidencias/antes-final-carnaval.png) | Después de empezar por el Invernadero se ve la pegatina de flor. La partida que empezó por el Puente mostró la pegatina de hoja. [Carnaval actualizado](evidencias/despues-final-carnaval.png) · [Susurro en móvil emulado](evidencias/despues-final-susurro-movil.png) |
+
+### Entrega del plan v2
+
+- **Fase** — Versión final.
+- **Prompt principal empleado** — «Impleméntalo», con `plan-mejoras-r2kt-v2.md`.
+- **Resultado obtenido** — Aventura en tercera persona con minimapa, interacción junto a objetos, diálogo inferior y mapa ampliado. El [proyecto editable de Blender](<../blender/La bitácora rosa.blend>) y el [render del mapa](<../blender/Mapa de las islas.png>) reflejan la ampliación.
+- **Aceptado y por qué** — En Chromium se comprobaron las tres celebraciones desde el faro con teclado y toque emulado. Las respuestas liberan el ratón, permiten encender la Feria y ofrecen reiniciar. El GLB final pasó el validador sin errores ni avisos.
+- **Descartado y por qué** — Las pruebas de emulación se registran como tales. Se deja abierta la comprobación de fluidez en un móvil físico.
+- **Errores detectados** — Quedan pendientes la partida y la medición de fluidez en un móvil físico, así como una sesión observada con alguien ajeno al grupo.
+- **Mejoras aplicadas** — La comparación del inicio muestra el cambio de cámara e interfaz. Las capturas del faro documentan los cierres de escritorio y táctil emulado.
+
+[Inicio antes del plan](evidencias/v2-antes-inicio.png) · [Inicio en tercera persona](evidencias/v2-despues-inicio.png) · [Inicio en móvil emulado](evidencias/v2-full-touch-inicio.png)
+
+[Constelación en escritorio](evidencias/v2-finale-constelacion.png) · [Prueba del faro con toque emulado](evidencias/v2-finale-touch-susurro.png) · [Susurro tras completar la partida táctil emulada](evidencias/v2-full-touch-final.png)
+
+### Grabaciones de R2-KT para el juego
+
+- **Fase** — Versión final.
+- **Prompt principal empleado** — «Hazme las 17 grabaciones de voz, los 2 pitidos y los 7 efectos y ambientes. Haz un push a github», con el guion de `src/dialogue.js` y los efectos descritos en el plan de sonido.
+- **Resultado obtenido** — Se integraron 20 MP3 generados con Sound, incluidos 12 diálogos con una voz privada en castellano autorizada, dos pitidos y seis efectos o ambientes. Se recortaron las pausas de las tomas de voz, se ajustaron los niveles y se cruzaron los bordes de los bucles de ambiente y Cometa.
+- **Aceptado y por qué** — FFmpeg decodificó los 20 archivos del inventario. En Chromium se comprobó que la voz empieza tras el pitido, que se reduce la mezcla de fondo, que M corta la pista y que el cierre sin voz conserva subtítulo y música. El [catálogo de escucha y descarga](../assets/audio/escuchar.html) carga los archivos del mismo inventario.
+- **Descartado y por qué** — Las dos tomas de rodaje quedaron casi mudas en el tramo que debía sonar continuamente. Se descartó la primera toma de la campanilla de objetivo por su nivel casi nulo y se integró la revisión.
+- **Errores detectados** — Sound bloqueó un bloque de cinco frases. Se conserva el subtítulo en las cinco. La [lista de audio](../assets/audio/README.md) identifica todo lo que falta. La voz se cotejó por transcripción local con Whisper y medición de niveles y silencios. Se conservaron como provisionales tres tomas cuya pronunciación quedó dudosa también en la revisión. Queda pendiente una escucha por una persona y la prueba en móvil físico.
+- **Mejoras aplicadas** — La publicación activa solo los archivos que superaron la comprobación técnica. Los WAV originales y las continuaciones quedaron en el espacio de trabajo local.

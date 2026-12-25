@@ -2,22 +2,48 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { loadModels } from './assets.js';
 import { createR2KT } from './r2kt.js';
-import { createWorld, floorHeight, isWalkable, points, walkingRoute } from './world.js';
-import { acts, bellPattern, bells, newStory, pieces, places, playAction, storyView } from './story.js';
+import { createControls } from './controls.js';
+import { createMinimap } from './minimap.js';
+import { createGameAudio } from './game-audio.js';
+import { createWorld } from './world.js';
+import { arm, floorHeight, islandAt, isWalkable, points, walkingRoute } from './navigation.js';
+import { bellPattern, bells, newStory, playAction, storyView } from './story.js';
 
 const byId = id => document.getElementById(id);
 const canvas = byId('scene');
 const loading = byId('loading');
-const notebook = byId('notebook');
-const panel = byId('actions');
+const intro = byId('intro');
+const startButton = byId('start-game');
+const soundButton = byId('sound');
+const audio = createGameAudio();
+let started = false;
+const answers = byId('answers');
+const prompt = byId('interact');
+const dialogue = byId('dialogue');
+const advance = byId('advance');
+const distanceLabel = byId('mission-distance');
 const feedback = byId('feedback');
 const bellCue = byId('bell-cue');
 const media = matchMedia('(prefers-reduced-motion: reduce)');
 
+function toggleSound() {
+  audio.toggle();
+  soundButton.setAttribute('aria-pressed', String(audio.muted));
+  soundButton.title = audio.muted ? 'Activar sonido (M)' : 'Silenciar sonido (M)';
+  if (started && !audio.muted && state.phase === 'ending') audio.music(state.ending);
+}
+
+soundButton.addEventListener('click', toggleSound);
+window.addEventListener('keydown', event => {
+  if (event.key.toLowerCase() !== 'm' || event.altKey || event.ctrlKey || event.metaKey || event.repeat) return;
+  event.preventDefault();
+  toggleSound();
+});
+
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0xe3d2ee);
-scene.fog = new THREE.Fog(0xe3d2ee, 26, 64);
-const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 105);
+scene.background = new THREE.Color(0xd0e6f4);
+scene.fog = new THREE.Fog(0xd0e3ef, 50, 165);
+const camera = new THREE.PerspectiveCamera(48, 1, 0.1, 200);
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'low-power' });
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -39,6 +65,7 @@ key.position.set(-5, 12, 6);
 scene.add(sky, key);
 
 const world = createWorld(scene, models);
+const drawMinimap = createMinimap(byId('minimap'), points);
 const character = createR2KT(models.r2kt);
 const player = character.root;
 scene.add(player);
@@ -46,99 +73,44 @@ scene.add(player);
 // El sello de la brújula y cada acción usan el mismo estado para el DOM y el mapa.
 let state = newStory();
 let view = storyView(state);
-let inReach = false;
-let route = [];
+let nearby = null;
+let lastChime = -Infinity;
+const spokenLines = new Set();
+let missionTick = 0;
+const interactionRadius = 1.72;
+const landmarks = world.interactables.map(object => ({
+  id: object.userData.action,
+  radius: object.userData.radius,
+  point: object.getWorldPosition(new THREE.Vector3()),
+}));
+const obstacles = landmarks.filter(item => item.radius > 0);
 const velocity = new THREE.Vector3();
 const desired = new THREE.Vector3();
 const target = new THREE.Vector3();
 const forward = new THREE.Vector3();
 const sideways = new THREE.Vector3();
-const ray = new THREE.Raycaster();
-const pointer = new THREE.Vector2();
 const keys = new Set();
 const moveKeys = new Set(['w', 'a', 's', 'd', 'arrowup', 'arrowleft', 'arrowdown', 'arrowright']);
-const compassRows = pieces.map(piece => {
-  const row = document.createElement('li');
-  const icon = document.createElement('span');
-  const status = document.createElement('span');
-  icon.className = 'piece-icon';
-  icon.setAttribute('aria-hidden', 'true');
-  status.className = 'sr-only';
-  row.append(icon, document.createTextNode(piece.name), status);
-  byId('pieces').append(row);
-  return { row, icon, status };
-});
 
-const START_AZIMUTH = 0.56;
-const START_PITCH = 0.78;
+const START_AZIMUTH = 0.32;
+const START_PITCH = 0.26;
 let azimuth = START_AZIMUTH;
 let pitch = START_PITCH;
-let zoom = 1;
-let camReady = false;
-const cameraAim = new THREE.Vector3();
-let framingDistance = 13;
-let framingWidth = 13;
-let drag = null;
+let cameraDistance = 7;
 let bellTimers = [];
-
-// Identificadores de las grabaciones del blockout, relativos también al publicarlo en una subcarpeta.
-const audioFiles = {
-  bells: ['bell-hoja', 'bell-gota', 'bell-estrella'].map(name => `./assets/audio/${name}.mp3`),
-  constelacion: './assets/audio/constelacion.mp3',
-  carnaval: './assets/audio/carnaval.mp3',
-  susurro: './assets/audio/susurro.mp3',
-};
-const music = new Audio();
-music.preload = 'none';
-music.volume = 0.32;
-const bellAudio = [];
-let soundOn = false;
-const soundButton = byId('sound');
-
-soundButton.hidden = false;
-for (const path of audioFiles.bells) {
-  const sound = new Audio(path);
-  sound.preload = 'auto';
-  sound.volume = 0.48;
-  bellAudio.push(sound);
-}
-
-function stopSound() {
-  music.pause();
-  for (const sound of bellAudio) sound.pause();
-}
-
-function playMusic(ending) {
-  if (!soundOn || !audioFiles[ending]) return;
-  music.src = audioFiles[ending];
-  music.play().catch(() => {});
-}
-
-soundButton.addEventListener('click', () => {
-  soundOn = !soundOn;
-  soundButton.setAttribute('aria-pressed', String(soundOn));
-  soundButton.textContent = soundOn ? 'Silenciar' : 'Activar sonido';
-  if (!soundOn) stopSound();
-  else if (state.phase === 'ending') playMusic(state.ending);
-  else {
-    // Desbloquea los reproductores para los ecos programados después del gesto.
-    for (const sound of bellAudio) {
-      sound.muted = true;
-      sound.play().then(() => {
-        sound.pause();
-        sound.currentTime = 0;
-        sound.muted = false;
-      }).catch(() => { sound.muted = false; });
-    }
-  }
+const controls = createControls(canvas, byId('joystick'), {
+  look(dx, dy) {
+    azimuth -= dx * 0.0045;
+    pitch = THREE.MathUtils.clamp(pitch + dy * 0.0045, 0.15, 0.9);
+  },
+  wheel(delta) { cameraDistance = THREE.MathUtils.clamp(cameraDistance + delta * 0.009, 3.8, 12); },
+  canLock: () => started && answers.hidden && typeof canvas.requestPointerLock === 'function',
+  tap: dismissDialogue,
 });
 
 function playBell(index) {
   world.playBell(index);
-  if (!soundOn || !bellAudio[index]) return;
-  const sound = bellAudio[index];
-  sound.currentTime = 0;
-  sound.play().catch(() => {});
+  audio.bell(index);
 }
 
 function clearBellTimers() {
@@ -153,119 +125,161 @@ function showBellCue(index) {
   bellCue.hidden = index === undefined;
 }
 
-function near(place) {
-  const p = points[place];
-  return Math.hypot(player.position.x - p.x, player.position.z - p.z) <= 4.1;
+function worldActions() {
+  const options = new Map(view.actions.map(action => [action.id, action]));
+  return landmarks.flatMap(({ id, point }) => {
+    let action = options.get(id);
+    if (id === 'focus-check') action = options.get('focus-right') ?? action;
+    if (id === 'open-fair' && state.phase === 'calibrate') action = { id: 'choose', label: 'Calibrar faro' };
+    if (id === 'open-fair' && state.phase === 'ending') action = options.get('restart');
+    return action ? [{ ...action, point, distance: player.position.distanceTo(point) }] : [];
+  });
 }
 
-function renderActions() {
-  const desiredActions = inReach || state.phase === 'ending'
-    ? view.actions
-    : [{ id: 'travel', label: `Ir a ${places[view.zone]}` }];
-  const focused = document.activeElement?.closest('#actions button');
-  const existing = new Map(Array.from(panel.children, button => [button.dataset.action, button]));
-  const nodes = desiredActions.map(({ id, label, detail }) => {
-    const button = existing.get(id) ?? document.createElement('button');
-    button.className = 'action';
-    button.type = 'button';
-    button.dataset.action = id;
-    if (button.dataset.label !== label || button.dataset.detail !== (detail ?? '')) {
-      button.dataset.label = label;
-      button.dataset.detail = detail ?? '';
-      button.textContent = label;
-      if (detail) {
-        const caption = document.createElement('small');
-        caption.textContent = detail;
-        button.append(caption);
-      }
+function updateContext(actions) {
+  const previous = nearby?.point;
+  nearby = actions.reduce((closest, action) =>
+    action.distance <= interactionRadius && (!closest || action.distance < closest.distance) ? action : closest, null);
+  if (started && nearby && nearby.point !== previous && performance.now() - lastChime >= 1250) {
+    lastChime = performance.now();
+    audio.effect('objetivo');
+  }
+  const label = nearby ? `${controls.touchMode.matches ? '' : 'F · '}${nearby.label}` : '';
+  if (prompt.textContent !== label) prompt.textContent = label;
+  const hidePrompt = !nearby || !answers.hidden || !dialogue.hidden;
+  if (prompt.hidden !== hidePrompt) prompt.hidden = hidePrompt;
+}
+
+function updateMission(actions) {
+  const goals = state.phase === 'route' ? [points.garden, points.bridge]
+    : ['kite-choice', 'kite-help'].includes(state.phase) ? [points.clearing, points.lookout]
+    : actions.length ? [actions.reduce((closest, item) => item.distance < closest.distance ? item : closest).point]
+    : [points[view.zone]];
+  const distance = Math.min(...goals.map(goal => {
+    let from = player.position;
+    let length = 0;
+    for (const point of walkingRoute(from, goal)) {
+      length += Math.hypot(point.x - from.x, point.z - from.z);
+      from = point;
     }
+    return length;
+  }));
+  const label = `${Math.round(distance)} m`;
+  if (distanceLabel.textContent !== label) distanceLabel.textContent = label;
+  drawMinimap(player, goals);
+}
+
+function showAnswers() {
+  if (document.pointerLockElement === canvas) document.exitPointerLock();
+  keys.clear();
+  controls.reset();
+  answers.replaceChildren(...view.actions.map(({ id, label }, i) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.dataset.answer = id;
+    button.textContent = `${i + 1} · ${label}`;
     return button;
-  });
-  if (nodes.length !== panel.children.length || nodes.some((node, i) => node !== panel.children[i])) {
-    panel.replaceChildren(...nodes);
-    if (focused && !nodes.includes(focused)) nodes[0]?.focus({ preventScroll: true });
-    else if (focused) focused.focus({ preventScroll: true });
+  }));
+  answers.hidden = false;
+  showDialogue(view.line);
+  advance.hidden = true;
+  answers.firstElementChild.focus({ preventScroll: true });
+}
+
+function choose(id) {
+  if (answers.hidden || !view.actions.some(action => action.id === id)) return;
+  answers.hidden = true;
+  advance.hidden = false;
+  canvas.focus({ preventScroll: true });
+  act(id);
+}
+
+function interact() {
+  if (!started || !answers.hidden) return;
+  if (!dialogue.hidden) {
+    dismissDialogue();
+    return;
+  }
+  updateContext(worldActions());
+  if (nearby?.id === 'choose') showAnswers();
+  else if (nearby) act(nearby.id);
+}
+
+function showDialogue(line, spoken = true) {
+  audio.stopDialogue();
+  byId('quote').textContent = line.subtitle;
+  dialogue.hidden = false;
+  if (spoken && !spokenLines.has(line.id)) {
+    spokenLines.add(line.id);
+    audio.speak(line);
   }
 }
 
-function sync() {
+function dismissDialogue() {
+  if (!answers.hidden || dialogue.hidden) return;
+  if (dialogue.contains(document.activeElement)) canvas.focus({ preventScroll: true });
+  dialogue.hidden = true;
+  audio.stopDialogue();
+  updateContext(worldActions());
+}
+
+function sync(changedPhase = false) {
   view = storyView(state);
-  inReach = near(view.zone);
-  byId('chapter').textContent = `Acto ${view.act} · ${acts[view.act - 1]}`;
   byId('objective').textContent = view.objective;
-  byId('quote').textContent = view.quote;
+  if (changedPhase) {
+    if (state.phase === 'calibrate') {
+      showDialogue({ subtitle: 'Tu-lu. Las tres piezas encajan. Volvamos al faro de la plaza.' }, false);
+    }
+    else showDialogue(view.line);
+  }
   byId('clue').textContent = view.clue;
   byId('clue').hidden = !view.clue;
   byId('piece-count').textContent = `${state.collected.length} / 3`;
-  compassRows.forEach(({ row, icon, status }, i) => {
-    const has = state.collected.includes(pieces[i].id);
-    row.classList.toggle('collected', has);
-    icon.textContent = has ? pieces[i].symbol : '○';
-    status.textContent = has ? ', recogida' : ', pendiente';
-  });
   feedback.textContent = state.feedback;
-  renderActions();
-  world.sync(state, view.zone, media.matches);
-}
-
-function walkTo(point) {
-  route = walkingRoute(player.position, point.clone());
-}
-
-function showNotebook(open, focusAction = false) {
-  const focusInside = notebook.contains(document.activeElement);
-  notebook.hidden = !open;
-  if (open && focusAction) {
-    panel.querySelector('button')?.focus({ preventScroll: true });
-  } else if (!open && focusInside) {
-    canvas.focus({ preventScroll: true });
-  }
+  updateContext(worldActions());
+  world.sync(state, media.matches);
 }
 
 function resetCamera() {
   azimuth = START_AZIMUTH;
   pitch = START_PITCH;
-  zoom = 1;
-  camReady = false;
-  updateCamera(0);
+  cameraDistance = 7;
+  updateCamera();
 }
 
 function reset() {
   state = newStory();
-  route = [];
+  spokenLines.clear();
+  nearby = null;
+  lastChime = -Infinity;
+  answers.hidden = true;
+  advance.hidden = false;
   keys.clear();
   velocity.set(0, 0, 0);
   player.position.set(0, 0, 3.18);
-  player.rotation.y = 0.35;
+  player.rotation.y = START_AZIMUTH + Math.PI;
+  controls.reset();
   character.reset();
   resetCamera();
   clearBellTimers();
-  stopSound();
-  sync();
-  showNotebook(true);
-  notebook.scrollTop = 0;
+  audio.stopAll();
+  sync(started);
 }
 
 function act(id) {
-  if (id === 'travel') {
-    walkTo(points[view.zone]);
-    feedback.textContent = `En camino · ${places[view.zone]}`;
-    return;
-  }
-  if ((!near(view.zone) && state.phase !== 'ending') || !id) return;
   const previousPhase = state.phase;
+  const previousCount = state.collected.length;
   const event = playAction(state, id);
   if (!event) return;
   if (event.restart) {
     reset();
     return;
   }
-  if (previousPhase !== state.phase) {
-    clearBellTimers();
-    route = [];
-  }
-  sync();
-  if (state.phase === 'ending') notebook.scrollTop = 0;
+  if (previousPhase !== state.phase) clearBellTimers();
+  sync(previousPhase !== state.phase);
+  if (id.startsWith('mirror-')) audio.effect('espejo');
+  if (id.startsWith('ribbon-')) audio.effect('cinta');
+  if (state.collected.length > previousCount) audio.effect('pieza');
   if (event.gesture) character.react(event.gesture);
   if (event.bell !== undefined) {
     clearBellTimers();
@@ -282,206 +296,162 @@ function act(id) {
     bellTimers = bellPattern.slice(1).map((bell, i) => setTimeout(() => show(bell), (i + 1) * interval));
     bellTimers.push(setTimeout(() => showBellCue(), bellPattern.length * interval));
   }
-  if (event.music) playMusic(event.music);
+  if (event.music) audio.music(event.music);
 }
 
-panel.addEventListener('click', event => act(event.target.closest('button')?.dataset.action));
-byId('close-notebook').addEventListener('click', () => showNotebook(false));
+startButton.addEventListener('click', () => {
+  if (started) return;
+  started = true;
+  audio.start();
+  intro.hidden = true;
+  canvas.inert = false;
+  canvas.focus({ preventScroll: true });
+  sync(true);
+});
+prompt.addEventListener('click', interact);
+dialogue.addEventListener('click', dismissDialogue);
+canvas.addEventListener('click', () => {
+  if (document.pointerLockElement === canvas) dismissDialogue();
+});
+answers.addEventListener('click', event => choose(event.target.closest('button')?.dataset.answer));
 
 window.addEventListener('keydown', event => {
   const keyName = event.key.toLowerCase();
-  if (event.altKey || event.ctrlKey || event.metaKey) return;
-  if (keyName === 'e' || (event.target === canvas && (keyName === 'enter' || keyName === ' '))) {
-    event.preventDefault();
-    if (!event.repeat) showNotebook(notebook.hidden, true);
+  if (!started || event.altKey || event.ctrlKey || event.metaKey) return;
+  if (keyName === 'escape' && document.pointerLockElement === canvas) {
+    document.exitPointerLock();
     return;
   }
-  if (keyName === 'escape' && !notebook.hidden) {
-    event.preventDefault();
-    showNotebook(false);
+  if (!answers.hidden) {
+    if (['1', '2', '3'].includes(keyName)) {
+      event.preventDefault();
+      choose(answers.children[Number(keyName) - 1]?.dataset.answer);
+    } else if (keyName === 'escape') {
+      answers.hidden = true;
+      advance.hidden = false;
+      dismissDialogue();
+      canvas.focus({ preventScroll: true });
+    }
     return;
   }
-  if (!moveKeys.has(keyName)) return;
-  event.preventDefault();
-  keys.add(keyName);
-  route = [];
+  if (keyName === 'f') {
+    event.preventDefault();
+    if (!event.repeat) interact();
+  } else if (moveKeys.has(keyName)) {
+    event.preventDefault();
+    keys.add(keyName);
+  }
 });
 window.addEventListener('keyup', event => keys.delete(event.key.toLowerCase()));
 window.addEventListener('blur', () => keys.clear());
 document.addEventListener('visibilitychange', () => {
+  audio.pause(document.hidden);
   if (document.hidden) {
     keys.clear();
+    controls.reset();
     clearBellTimers();
-    stopSound();
+  } else if (started && state.phase === 'ending') {
+    audio.music(state.ending);
   }
 });
 
-function onCanvasTap(clientX, clientY) {
-  const rect = canvas.getBoundingClientRect();
-  pointer.set((clientX - rect.left) / rect.width * 2 - 1, (clientY - rect.top) / rect.height * -2 + 1);
-  ray.setFromCamera(pointer, camera);
-  const floor = ray.intersectObjects(world.walkMeshes, false)[0];
-  for (const hit of ray.intersectObjects(world.interactables)) {
-    if (floor && hit.distance > floor.distance + 0.02) break;
-    let node = hit.object;
-    let visible = true;
-    for (let parent = node; parent; parent = parent.parent) visible &&= parent.visible;
-    if (!visible) continue;
-    while (node && !node.userData.action) node = node.parent;
-    const action = node?.userData.action;
-    if (view.actions.some(item => item.id === action)) {
-      showNotebook(true);
-      if (state.phase === 'kite-choice' && near(view.zone)) return;
-      if (near(view.zone)) act(action);
-      else act('travel');
-      return;
-    }
+function enterArea() {
+  if (state.phase === 'route') {
+    const zone = islandAt(player.position);
+    if (zone === 'garden' || zone === 'bridge') act(zone);
+  } else if (['kite-choice', 'kite-help'].includes(state.phase) &&
+      arm(player.position.x, player.position.z) === 'lookout') {
+    act('skip-kite');
   }
-  const characterHit = ray.intersectObject(player)[0];
-  if (characterHit && (!floor || characterHit.distance <= floor.distance + 0.02)) {
-    showNotebook(true);
-    return;
-  }
-  if (floor && isWalkable(floor.point.x, floor.point.z)) walkTo(floor.point);
 }
 
-canvas.addEventListener('pointerdown', event => {
-  if (drag || (event.pointerType === 'mouse' && event.button !== 0)) return;
-  canvas.setPointerCapture(event.pointerId);
-  drag = { id: event.pointerId, x: event.clientX, y: event.clientY, distance: 0 };
-});
-canvas.addEventListener('pointermove', event => {
-  if (drag?.id !== event.pointerId) return;
-  const x = event.clientX - drag.x;
-  const y = event.clientY - drag.y;
-  drag.x = event.clientX;
-  drag.y = event.clientY;
-  drag.distance += Math.hypot(x, y);
-  if (drag.distance <= 6) return;
-  azimuth -= x * 0.007;
-  pitch = THREE.MathUtils.clamp(pitch + y * 0.006, 0.31, 1.34);
-});
-canvas.addEventListener('pointerup', event => {
-  if (drag?.id !== event.pointerId) return;
-  if (drag.distance <= 6) onCanvasTap(event.clientX, event.clientY);
-  drag = null;
-});
-for (const name of ['pointercancel', 'lostpointercapture']) {
-  canvas.addEventListener(name, event => { if (drag?.id === event.pointerId) drag = null; });
+function canStand(x, z) {
+  return isWalkable(x, z) && obstacles.every(({ point, radius }) =>
+    (x - point.x) ** 2 + (z - point.z) ** 2 >= radius ** 2);
 }
-canvas.addEventListener('wheel', event => {
-  if (!event.ctrlKey) {
-    event.preventDefault();
-    zoom = THREE.MathUtils.clamp(zoom + event.deltaY * 0.0010, 0.63, 1.40);
-  }
-}, { passive: false });
 
 function movePlayer(dt) {
   if (dt === 0) return;
-  const sx = Number(keys.has('d') || keys.has('arrowright')) - Number(keys.has('a') || keys.has('arrowleft'));
-  const sz = Number(keys.has('w') || keys.has('arrowup')) - Number(keys.has('s') || keys.has('arrowdown'));
+  const sx = Number(keys.has('d') || keys.has('arrowright')) - Number(keys.has('a') || keys.has('arrowleft')) + controls.movement.x;
+  const sz = Number(keys.has('w') || keys.has('arrowup')) - Number(keys.has('s') || keys.has('arrowdown')) + controls.movement.z;
   const p = player.position;
   const speed = 6.6;
   desired.set(0, 0, 0);
-  if (sx || sz) {
-    forward.set(-Math.sin(azimuth), 0, -Math.cos(azimuth));
-    sideways.set(Math.cos(azimuth), 0, -Math.sin(azimuth));
-    desired.addScaledVector(forward, sz).addScaledVector(sideways, sx).normalize().multiplyScalar(speed);
-  } else {
-    while (route.length && Math.hypot(p.x - route[0].x, p.z - route[0].z) < 0.065) route.shift();
-    if (route.length) {
-      desired.set(route[0].x - p.x, 0, route[0].z - p.z);
-      desired.clampLength(0, speed * dt).multiplyScalar(1 / dt);
-    }
-  }
+  forward.set(-Math.sin(azimuth), 0, -Math.cos(azimuth));
+  sideways.set(Math.cos(azimuth), 0, -Math.sin(azimuth));
+  if (answers.hidden) desired.addScaledVector(forward, sz).addScaledVector(sideways, sx).clampLength(0, 1).multiplyScalar(speed);
   const x = p.x;
   const z = p.z;
   const nextX = x + desired.x * dt;
   const nextZ = z + desired.z * dt;
-  if (isWalkable(nextX, nextZ)) {
+  if (canStand(nextX, nextZ)) {
     p.x = nextX;
     p.z = nextZ;
   } else {
-    if (isWalkable(nextX, z)) p.x = nextX;
-    if (isWalkable(p.x, nextZ)) p.z = nextZ;
+    if (canStand(nextX, z)) p.x = nextX;
+    if (canStand(p.x, nextZ)) p.z = nextZ;
   }
   p.y = floorHeight(p.x, p.z);
   velocity.set((p.x - x) / dt, 0, (p.z - z) / dt);
 }
 
-function updateCamera(dt) {
+function updateCamera() {
   target.copy(player.position);
-  const stop = points[view.zone];
-  const distanceToStop = Math.hypot(target.x - stop.x, target.z - stop.z);
-  const zoneWeight = 1 - THREE.MathUtils.smoothstep(distanceToStop, 4.1, 6.3);
-  target.lerp(stop, 0.78 * zoneWeight);
-  if (view.zone === 'bridge') target.z -= 2.05 * zoneWeight;
-  target.y += 0.82 + 0.46 * zoneWeight;
-  if (!camReady) {
-    cameraAim.copy(target);
-    camReady = true;
-  } else cameraAim.lerp(target, 1 - Math.exp(-7 * dt));
-  // La entrada lateral del Puente necesita incluir a R2-KT y las tres campanas.
-  const bridgeApproach = view.zone === 'bridge' ? zoneWeight * Math.min(distanceToStop / 4.1, 1) : 0;
-  const distance = Math.max(framingDistance, framingWidth * (1 + 0.30 * bridgeApproach)) * zoom;
-  const planar = Math.cos(pitch) * distance;
-  camera.position.set(
-    cameraAim.x + Math.sin(azimuth) * planar,
-    cameraAim.y + Math.sin(pitch) * distance,
-    cameraAim.z + Math.cos(azimuth) * planar,
-  );
-  camera.lookAt(cameraAim);
+  target.y += 1.12;
+  const planar = Math.cos(pitch) * cameraDistance;
+  const dx = Math.sin(azimuth) * planar;
+  const dz = Math.cos(azimuth) * planar;
+  const dy = Math.sin(pitch) * cameraDistance;
+  let reach = 1;
+  for (let sample = 1; sample <= 16; sample++) {
+    const t = sample / 16;
+    const x = target.x + dx * t;
+    const z = target.z + dz * t;
+    if (isWalkable(x, z) && target.y + dy * t < floorHeight(x, z) + 0.42) {
+      reach = (sample - 1) / 16;
+      break;
+    }
+  }
+  camera.position.set(target.x + dx * reach, target.y + dy * reach, target.z + dz * reach);
+  camera.lookAt(target);
   camera.updateMatrixWorld();
-}
-
-function updateFraming() {
-  const { width, height } = canvas.getBoundingClientRect();
-  if (!width || !height) return;
-  const bounds = notebook.getBoundingClientRect();
-  const bottomPanel = bounds.width > width / 2;
-  const visibleWidth = !notebook.hidden && !bottomPanel ? bounds.left : width;
-  const visibleHeight = !notebook.hidden && bottomPanel ? bounds.top : height;
-  const verticalSpan = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-  // Mantiene espacio para los atriles y las campanas en la parte visible del mapa.
-  framingWidth = 6.0 * height / (visibleWidth * verticalSpan);
-  framingDistance = Math.max(width < height ? 12 : 13, framingWidth,
-    4.0 * height / (visibleHeight * verticalSpan));
-  camera.setViewOffset(width, height, (width - visibleWidth) / 2, (height - visibleHeight) / 2, width, height);
-  updateCamera(1);
 }
 
 const canvasObserver = new ResizeObserver(() => {
   const { width, height } = canvas.getBoundingClientRect();
   if (!width || !height) return;
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.65));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, controls.touchMode.matches ? 1.25 : 1.65));
   renderer.setSize(width, height, false);
-  updateFraming();
+  camera.aspect = width / height;
+  camera.updateProjectionMatrix();
 });
 canvasObserver.observe(canvas);
-new ResizeObserver(updateFraming).observe(notebook);
 
 canvas.addEventListener('webglcontextlost', () => {
-  loading.hidden = false;
-  loading.textContent = 'La vista 3D se interrumpió. Recarga para abrir la bitácora.';
+  byId('graphics-error').hidden = false;
 });
-canvas.addEventListener('webglcontextrestored', () => { loading.hidden = true; });
+canvas.addEventListener('webglcontextrestored', () => { byId('graphics-error').hidden = true; });
 
 reset();
 loading.hidden = true;
+startButton.disabled = false;
 let last = performance.now();
 renderer.setAnimationLoop(now => {
   const dt = Math.min(Math.max(0, (now - last) / 1000), 0.10);
   last = now;
-  movePlayer(dt);
+  if (started) {
+    movePlayer(dt);
+    audio.updateWorld(velocity.lengthSq() > 0.0225, state.companion && state.phase !== 'ending');
+  }
   character.update(dt, velocity, media.matches);
-  world.update(state, player, dt, media.matches, { key });
-  updateCamera(dt);
+  updateCamera();
+  world.update(state, player, dt, media.matches, { key, camera });
   renderer.render(scene, camera);
-
-  const reachable = near(view.zone);
-  if (reachable !== inReach) {
-    inReach = reachable;
-    renderActions();
-    if (reachable && feedback.textContent.startsWith('En camino ·')) feedback.textContent = '';
+  if (started) enterArea();
+  const actions = worldActions();
+  updateContext(actions);
+  if (now >= missionTick) {
+    updateMission(actions);
+    missionTick = now + 90;
   }
 });
