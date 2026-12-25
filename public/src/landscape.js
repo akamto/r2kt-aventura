@@ -55,45 +55,6 @@ export function createLandscape(scene) {
 
   const muted = new THREE.MeshStandardMaterial({ roughness: 0.94, flatShading: true });
   const soft = new THREE.MeshBasicMaterial({ color: 0xf2f9ff, toneMapped: false });
-  // Suelo runtime: el modelo mapa_islas.glb pertenece al paquete de Blender y no
-  // se publica en Workers. Estas plataformas conservan el mapa jugable sin él.
-  const terrain = new THREE.Group();
-  scene.add(terrain);
-  const islandTop = new THREE.MeshStandardMaterial({ color: 0xb9d39f, roughness: 0.98, flatShading: true });
-  const islandSide = new THREE.MeshStandardMaterial({ color: 0x7f789d, roughness: 1, flatShading: true });
-  for (const island of regions) {
-    const radius = 6.35 * island.scale;
-    const platform = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius * 0.76, 1.15, 8), islandTop);
-    platform.position.set(island.x, island.height - 0.58, island.z);
-    platform.scale.z = 0.88;
-    terrain.add(platform);
-    const underside = new THREE.Mesh(new THREE.ConeGeometry(radius * 0.70, 4.8, 8), islandSide);
-    underside.position.set(island.x, island.height - 3.45, island.z);
-    underside.scale.z = 0.88;
-    terrain.add(underside);
-  }
-  const pathTop = new THREE.MeshStandardMaterial({ color: 0xd7c9b0, roughness: 1, flatShading: true });
-  const pathSide = new THREE.MeshStandardMaterial({ color: 0x9b8e86, roughness: 1, flatShading: true });
-  for (const [axis, sign] of [['x', -1], ['x', 1], ['z', -1], ['z', 1]]) {
-    const length = layout.path.end - layout.path.start;
-    const center = (layout.path.start + layout.path.end) / 2 * sign;
-    const ramp = new THREE.Mesh(new THREE.BoxGeometry(
-      axis === 'x' ? length : layout.path.halfWidth * 2,
-      0.34,
-      axis === 'z' ? length : layout.path.halfWidth * 2,
-    ), pathTop);
-    ramp.position.set(axis === 'x' ? center : 0, axis === 'z' && sign < 0 ? 1.6 : 0, axis === 'z' ? center : 0);
-    ramp.rotation.y = axis === 'x' ? 0 : 0;
-    terrain.add(ramp);
-    const edge = new THREE.Mesh(new THREE.BoxGeometry(
-      axis === 'x' ? length : layout.path.halfWidth * 2,
-      1.1,
-      axis === 'z' ? length : layout.path.halfWidth * 2,
-    ), pathSide);
-    edge.position.copy(ramp.position);
-    edge.position.y -= 0.7;
-    terrain.add(edge);
-  }
   const clouds = new THREE.Group();
   scene.add(clouds);
   const cloudPuffs = [];

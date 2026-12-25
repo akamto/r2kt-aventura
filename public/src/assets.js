@@ -4,10 +4,12 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const names = [
   'r2kt', 'cometa_companero', 'brujula_cristal', 'fragmento_sol', 'fragmento_eco', 'fragmento_brisa',
-  'reflector_espejo', 'flor_metalica', 'campana_eco', 'telescopio', 'faro_central',
+  'reflector_espejo', 'flor_metalica', 'campana_eco', 'telescopio', 'faro_central', 'mapa_islas',
   'arbol_estilizado', 'arbusto', 'farolillo', 'banco_madera',
   'mesa_taller', 'banderines',
 ];
+const blenderModels = new Set(['mapa_islas', 'r2kt', 'cometa_companero', 'faro_central', 'telescopio']);
+
 function batchHero(scene, animations) {
   const animated = new Set(animations.flatMap(clip =>
     clip.tracks.map(track => THREE.PropertyBinding.parseTrackName(track.name).nodeName)));
@@ -44,7 +46,8 @@ export async function loadModels(progress) {
   let loaded = 0;
   const results = await Promise.all(names.map(async name => {
     try {
-      const url = new URL(`../assets/${name}.glb`, import.meta.url);
+      const directory = blenderModels.has(name) ? 'blender/' : '';
+      const url = new URL(`../assets/${directory}${name}.glb`, import.meta.url);
       const { scene, animations } = await loader.loadAsync(url.href);
       // Vidrio translúcido con una sola pasada, también en pantallas pequeñas.
       for (const material of modelMaterials(scene, candidate => candidate.transmission > 0)) {

@@ -112,6 +112,7 @@ export function createWorld(scene, models) {
     return object;
   }
 
+  spawn('mapa_islas', world);
   // The eastern bridge rails are baked into the terrain GLB.
   for (const z of [-1.88, 1.88]) {
     solids.push(boxCollider('baranda del puente', (layout.path.start + layout.path.end) / 2, 0, z,
