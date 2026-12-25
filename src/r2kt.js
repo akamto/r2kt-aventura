@@ -13,7 +13,9 @@ export function createR2KT(model) {
   const root = new THREE.Group();
   root.name = 'R2-KT';
   const character = placeModel(model, root);
-  character.position.y = -new THREE.Box3().setFromObject(character).min.y;
+  const bounds = new THREE.Box3().setFromObject(character);
+  const size = bounds.getSize(new THREE.Vector3());
+  character.position.y = -bounds.min.y;
   const animator = createAnimator(character, model);
   const shade = new THREE.Mesh(new THREE.CircleGeometry(0.68, 20),
     new THREE.MeshBasicMaterial({ color: 0x39263e, opacity: 0.21, transparent: true, depthWrite: false }));
@@ -25,6 +27,8 @@ export function createR2KT(model) {
   let remaining = 0;
   return {
     root,
+    radius: Math.max(size.x, size.z) / 2 + 0.025,
+    height: size.y,
     react(name) {
       const action = animator.play(gestures[name], { once: true, restart: true, fade: 0.12 });
       remaining = action.getClip().duration;

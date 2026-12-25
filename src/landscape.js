@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { floorHeight, isWalkable, layout, regions } from './navigation.js';
+import { boxCollider, cylinderCollider } from './collisions.js';
 
 export function createLandscape(scene) {
   const identity = new THREE.Object3D();
@@ -161,8 +162,14 @@ export function createLandscape(scene) {
   batch(scene, new THREE.IcosahedronGeometry(1, 1), muted, crowns);
   const drifting = batch(scene, new THREE.OctahedronGeometry(1), muted, leaves);
   const blue = new THREE.Color(0x75b6e4);
+  const solids = [
+    ...trunks.map(({ x, y, z, sx, sy }) => cylinderCollider('tronco', x, y - sy / 2, z, sx, sy)),
+    ...[...posts, ...rails].map(({ x, y, z, sx, sy, sz, yaw }) =>
+      boxCollider('valla', x, y - sy / 2, z, sx, sy, sz, yaw)),
+  ];
 
   return {
+    solids,
     update(camera, fogColor, time) {
       sky.position.copy(camera.position);
       horizon.copy(fogColor);

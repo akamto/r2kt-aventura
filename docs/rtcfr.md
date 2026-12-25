@@ -398,6 +398,16 @@ Enlaza el hallazgo que motiva el cambio, conserva el prompt revisado y explica q
 - **Errores detectados** — Faltan 17 grabaciones de voz, 2 pitidos y 7 efectos o ambientes. Esas pistas quedan en silencio. El [inventario de audio](../assets/audio/README.md) describe sus rutas y el origen de los seis MP3 existentes.
 - **Mejoras aplicadas** — La [mezcla de audio](../src/game-audio.js) cancela las tomas pendientes al avanzar, silenciar o esconder la pestaña. Las grabaciones opcionales entran por un inventario explícito cuando estén disponibles.
 
+### Colisiones del mobiliario y el recorrido
+
+- **Fase** — Refinamiento.
+- **Prompt principal empleado** — Añadir físicas a los objetos 3D para evitar que R2-KT atraviese la mesa del taller de la captura.
+- **Resultado obtenido** — Se registraron 118 colisiones en el mobiliario, los troncos, las vallas y los soportes del recorrido. La mesa y los bancos usan cajas con el tamaño y el giro de sus modelos. La cámara acorta su recorrido al encontrar un sólido.
+- **Aceptado y por qué** — En Chromium, R2-KT se detuvo frente a la mesa con teclado y con toque emulado. También se activó la brújula con ambas entradas. El muestreo de 10.911 posiciones conectadas encontró una posición de interacción accesible para cada uno de los 12 objetivos del mundo. En una prueba de cámara, la mesa acortó el recorrido de 7 a 2,25 unidades.
+- **Descartado y por qué** — Se mantuvieron como decorativos los efectos flotantes y la vegetación baja para dejar libres los caminos.
+- **Errores detectados** — El movimiento anterior trataba al personaje como un punto y solo comprobaba colisiones con la brújula y el faro. La mesa permitía el paso completo.
+- **Mejoras aplicadas** — El personaje comprueba su ancho en pasos cortos para evitar saltarse postes finos y puede deslizarse junto a los sólidos. La distancia de interacción también se mide desde el borde de los objetos grandes.
+
 ## Fase 5. Versión final
 
 Identifica la entrega, enlaza las comprobaciones realizadas y sintetiza las mejoras que se mostrarán en la demostración.

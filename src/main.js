@@ -6,6 +6,7 @@ import { createControls } from './controls.js';
 import { createMinimap } from './minimap.js';
 import { createGameAudio } from './game-audio.js';
 import { createWorld } from './world.js';
+import { createCollisionSpace, distanceToFootprint } from './collisions.js';
 import { arm, floorHeight, islandAt, isWalkable, points, walkingRoute } from './navigation.js';
 import { bellPattern, bells, newStory, playAction, storyView } from './story.js';
 
@@ -69,6 +70,12 @@ const drawMinimap = createMinimap(byId('minimap'), points);
 const character = createR2KT(models.r2kt);
 const player = character.root;
 scene.add(player);
+const collisions = createCollisionSpace(world.solids, {
+  radius: character.radius,
+  height: character.height,
+  isWalkable,
+  floorHeight,
+});
 
 // El sello de la brújula y cada acción usan el mismo estado para el DOM y el mapa.
 let state = newStory();
@@ -80,10 +87,9 @@ let missionTick = 0;
 const interactionRadius = 1.72;
 const landmarks = world.interactables.map(object => ({
   id: object.userData.action,
-  radius: object.userData.radius,
+  solid: object.userData.solid,
   point: object.getWorldPosition(new THREE.Vector3()),
 }));
-const obstacles = landmarks.filter(item => item.radius > 0);
 const velocity = new THREE.Vector3();
 const desired = new THREE.Vector3();
 const target = new THREE.Vector3();
@@ -127,19 +133,24 @@ function showBellCue(index) {
 
 function worldActions() {
   const options = new Map(view.actions.map(action => [action.id, action]));
-  return landmarks.flatMap(({ id, point }) => {
+  return landmarks.flatMap(({ id, point, solid }) => {
     let action = options.get(id);
     if (id === 'focus-check') action = options.get('focus-right') ?? action;
     if (id === 'open-fair' && state.phase === 'calibrate') action = { id: 'choose', label: 'Calibrar faro' };
     if (id === 'open-fair' && state.phase === 'ending') action = options.get('restart');
-    return action ? [{ ...action, point, distance: player.position.distanceTo(point) }] : [];
+    return action ? [{ ...action, point, solid, distance: player.position.distanceTo(point) }] : [];
   });
 }
 
 function updateContext(actions) {
   const previous = nearby?.point;
-  nearby = actions.reduce((closest, action) =>
-    action.distance <= interactionRadius && (!closest || action.distance < closest.distance) ? action : closest, null);
+  const { x, y, z } = player.position;
+  nearby = actions.reduce((closest, action) => {
+    const surfaceReach = action.solid && Math.abs(action.point.y - y) < character.height &&
+      distanceToFootprint(action.solid, x, z) <= character.radius + 0.48;
+    return (action.distance <= interactionRadius || surfaceReach) &&
+      (!closest || action.distance < closest.distance) ? action : closest;
+  }, null);
   if (started && nearby && nearby.point !== previous && performance.now() - lastChime >= 1250) {
     lastChime = performance.now();
     audio.effect('objetivo');
@@ -365,11 +376,6 @@ function enterArea() {
   }
 }
 
-function canStand(x, z) {
-  return isWalkable(x, z) && obstacles.every(({ point, radius }) =>
-    (x - point.x) ** 2 + (z - point.z) ** 2 >= radius ** 2);
-}
-
 function movePlayer(dt) {
   if (dt === 0) return;
   const sx = Number(keys.has('d') || keys.has('arrowright')) - Number(keys.has('a') || keys.has('arrowleft')) + controls.movement.x;
@@ -382,16 +388,7 @@ function movePlayer(dt) {
   if (answers.hidden) desired.addScaledVector(forward, sz).addScaledVector(sideways, sx).clampLength(0, 1).multiplyScalar(speed);
   const x = p.x;
   const z = p.z;
-  const nextX = x + desired.x * dt;
-  const nextZ = z + desired.z * dt;
-  if (canStand(nextX, nextZ)) {
-    p.x = nextX;
-    p.z = nextZ;
-  } else {
-    if (canStand(nextX, z)) p.x = nextX;
-    if (canStand(p.x, nextZ)) p.z = nextZ;
-  }
-  p.y = floorHeight(p.x, p.z);
+  collisions.move(p, desired.x * dt, desired.z * dt);
   velocity.set((p.x - x) / dt, 0, (p.z - z) / dt);
 }
 
@@ -402,13 +399,14 @@ function updateCamera() {
   const dx = Math.sin(azimuth) * planar;
   const dz = Math.cos(azimuth) * planar;
   const dy = Math.sin(pitch) * cameraDistance;
-  let reach = 1;
+  let reach = collisions.cameraReach(target, dx, dy, dz);
+  const groundStep = reach / 16;
   for (let sample = 1; sample <= 16; sample++) {
-    const t = sample / 16;
+    const t = sample * groundStep;
     const x = target.x + dx * t;
     const z = target.z + dz * t;
     if (isWalkable(x, z) && target.y + dy * t < floorHeight(x, z) + 0.42) {
-      reach = (sample - 1) / 16;
+      reach = (sample - 1) * groundStep;
       break;
     }
   }

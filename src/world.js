@@ -3,6 +3,7 @@ import { createAnimator, modelMaterials, placeModel } from './assets.js';
 import { bells, focusTarget, mirrorGoal } from './story.js';
 import { floorHeight, layout, points } from './navigation.js';
 import { createLandscape } from './landscape.js';
+import { boxCollider, cylinderCollider } from './collisions.js';
 
 const paints = new Map();
 function paint(color) {
@@ -68,38 +69,71 @@ export function createWorld(scene, models) {
   const world = new THREE.Group();
   scene.add(world);
   const landscape = createLandscape(scene);
+  const solids = [...landscape.solids];
   const interactables = [];
   const animations = [];
+  const modelBounds = new Map();
   const spawn = (name, parent, x, y, z, scale, yaw) => placeModel(models[name], parent, x, y, z, scale, yaw);
+  function localCylinder(parent, name, x, y, z, radius, height) {
+    const position = parent.localToWorld(new THREE.Vector3(x, y, z));
+    const scale = parent.getWorldScale(new THREE.Vector3());
+    const collider = cylinderCollider(name, position.x, position.y, position.z,
+      radius * Math.max(scale.x, scale.z), height * scale.y);
+    solids.push(collider);
+    return collider;
+  }
+  function solidModel(object) {
+    const name = object.name;
+    if (name === 'arbol_estilizado') {
+      object.userData.solid = localCylinder(object, name, 0, 0, 0, 0.38, 1.94);
+      return object;
+    }
+    if (!modelBounds.has(name)) modelBounds.set(name, new THREE.Box3().setFromObject(models[name].scene));
+    const bounds = modelBounds.get(name);
+    const center = bounds.getCenter(new THREE.Vector3());
+    center.y = bounds.min.y;
+    object.localToWorld(center);
+    const size = bounds.getSize(new THREE.Vector3()).multiply(object.getWorldScale(new THREE.Vector3()));
+    const collider = boxCollider(name, center.x, center.y, center.z, size.x, size.y, size.z, object.rotation.y);
+    solids.push(collider);
+    object.userData.solid = collider;
+    return object;
+  }
+  const prop = (...args) => solidModel(spawn(...args));
   function animated(name, parent, x, y, z, scale, yaw) {
     const object = spawn(name, parent, x, y, z, scale, yaw);
     const animator = createAnimator(object, models[name]);
     animations.push({ object, animator });
     return { object, animator };
   }
-  function interactive(object, action, radius = 0) {
+  function interactive(object, action) {
     object.userData.action = action;
-    object.userData.radius = radius;
     interactables.push(object);
     return object;
   }
 
   spawn('mapa_islas', world);
+  // The eastern bridge rails are baked into the terrain GLB.
+  for (const z of [-1.88, 1.88]) {
+    solids.push(boxCollider('baranda del puente', (layout.path.start + layout.path.end) / 2, 0, z,
+      layout.path.end - layout.path.start, 0.88, 0.24));
+  }
   for (const x of [-1.57, 1.57]) {
     for (let z = -layout.path.start - 2; z > -layout.path.end; z -= 4) {
-      spawn('farolillo', world, x, floorHeight(x, z), z, 0.55);
+      prop('farolillo', world, x, floorHeight(x, z), z, 0.55);
     }
   }
   // Taller / Plaza
   const plaza = group(world, 0, 0, 0);
   sign(plaza, ['Taller / Plaza'], -1.6, 2.27, -4.1);
-  spawn('mesa_taller', plaza, -3.69, 0.019, -3.56, 1.17, 0.12);
-  spawn('banco_madera', plaza, -3.90, 0.019, 3.63, 1, Math.PI / 2.8);
-  spawn('arbusto', plaza, 4.12, 0.019, 3.53, 0.81);
+  prop('mesa_taller', plaza, -3.69, 0.019, -3.56, 1.17, 0.12);
+  prop('banco_madera', plaza, -3.90, 0.019, 3.63, 1, Math.PI / 2.8);
+  prop('arbusto', plaza, 4.12, 0.019, 3.53, 0.81);
   const compassStand = group(plaza, -1.78, 0, -1.68);
   cylinder(compassStand, 0, 0.39, 0, 0.67, 0.77, 0.67, 0xa26587, 12);
   const compass = animated('brujula_cristal', compassStand, 0, 0.74, 0, 1.66);
-  interactive(compass.object, 'wake', 0.82);
+  compass.object.userData.solid = localCylinder(compassStand, 'brújula', 0, 0, 0, 0.82, 1.25);
+  interactive(compass.object, 'wake');
   mesh(compass.object, new THREE.CylinderGeometry(0.55, 0.55, 0.48, 12),
     new THREE.MeshBasicMaterial({ visible: false }), 0, 0.09, 0);
   const fragments = ['fragmento_sol', 'fragmento_eco', 'fragmento_brisa'];
@@ -110,18 +144,22 @@ export function createWorld(scene, models) {
     return { model: spawn(fragments[i], slot, 0, 0.14, 0, 0.24), emitters };
   });
   const lampPositions = [[4.40, -4.30], [-4.50, 4.15], [-3, 1.65], [3.6, 1.65]];
-  lampPositions.forEach(([x, z]) => spawn('farolillo', plaza, x, 0.018, z, 0.94));
+  lampPositions.forEach(([x, z]) => prop('farolillo', plaza, x, 0.018, z, 0.94));
 
   // Invernadero
   const garden = group(world, ...points.garden.toArray());
+  for (const x of [-3.55, 3.55]) for (const z of [-3.52, 2.93]) {
+    localCylinder(garden, 'poste del invernadero', x, 0, z, 0.234, 1.75);
+  }
   sign(garden, ['Invernadero', 'de Linternas'], 0, 2.43, -3.95, '#376658');
   for (let i = 0; i < 4; i++) {
     const x = -3.4 + i * 1.12;
-    spawn(i % 2 ? 'farolillo' : 'arbusto', garden, x, 0.019, 3.15, 0.75, Math.PI);
+    prop(i % 2 ? 'farolillo' : 'arbusto', garden, x, 0.019, 3.15, 0.75, Math.PI);
   }
   const flower = animated('flor_metalica', garden, 0, 0.019, -2.95, 1.56);
+  localCylinder(flower.object, 'flor metálica', 0, 0, 0, 0.43, 1.15);
   const mirrors = [-2.56, 0, 2.56].map((x, i) => {
-    const model = interactive(spawn('reflector_espejo', garden, x, 0.019, -0.60, 1.12), `mirror-${i}`);
+    const model = interactive(prop('reflector_espejo', garden, x, 0.019, -0.60, 1.12), `mirror-${i}`);
     sign(model, [String(i + 1)], 0, 1.51, 0, '#376658', 0.52);
     return {
       model, pivot: model.getObjectByName('espejo_pivot'),
@@ -141,12 +179,13 @@ export function createWorld(scene, models) {
 
   // Puente de los Ecos
   const bridge = group(world, ...points.bridge.toArray());
+  for (const x of [-3.3, 3.3]) localCylinder(bridge, 'plinto del eco', x, 0, -3.55, 0.39, 0.45);
   sign(bridge, ['Puente de los Ecos'], 0, 2.33, -4.13, '#574574');
-  spawn('banco_madera', bridge, 3.64, 0.019, 2.86, 0.92, -0.57);
-  spawn('arbusto', bridge, -2.61, 0.019, -3.52, 0.70);
+  prop('banco_madera', bridge, 3.64, 0.019, 2.86, 0.92, -0.57);
+  prop('arbusto', bridge, -2.61, 0.019, -3.52, 0.70);
   const bellBodies = [-2.55, 0, 2.55].map((x, i) => {
     const bell = animated('campana_eco', bridge, x, 0.019, -2.06, 1.50);
-    interactive(bell.object, `bell-${i}`);
+    interactive(solidModel(bell.object), `bell-${i}`);
     const colors = [0xb2e4c4, 0xb3d6fc, 0xffce81];
     modelMaterials(bell.object.getObjectByName('campana'), material => material.color, true)
       .forEach(material => material.color.lerp(new THREE.Color(colors[i]), 0.48));
@@ -154,6 +193,7 @@ export function createWorld(scene, models) {
     return { ...bell, label, labelScale: label.scale.clone() };
   });
   const stand = interactive(group(bridge, 0, 0, 1.30), 'preview-bells');
+  stand.userData.solid = localCylinder(stand, 'atril', 0, 0, 0, 0.39, 0.89);
   cylinder(stand, 0, 0.39, 0, 0.09, 0.32, 0.77, 0x8c6358);
   box(stand, 0, 0.80, 0, 0.75, 0.11, 0.55, 0xd3a878).rotation.x = -0.22;
   sign(stand, ['Ver patrón'], 0, 1.17, 0, '#574574', 0.97);
@@ -171,10 +211,11 @@ export function createWorld(scene, models) {
   const clearing = group(world, ...points.clearing.toArray());
   sign(clearing, ['Claro de la Cometa'], 1.7, 2.06, 3.25, '#4d6249');
   const tree = animated('arbol_estilizado', clearing, -3.35, 0.019, 2.67, 1.07);
+  solidModel(tree.object);
   tree.animator.play('brisa');
-  spawn('arbol_estilizado', clearing, 3.75, 0.019, 1.73, 0.91, 1.4);
-  spawn('arbol_estilizado', clearing, -3.55, 0.019, -2.5, 0.90, -0.8);
-  spawn('arbusto', clearing, 3.32, 0.019, -2.35);
+  prop('arbol_estilizado', clearing, 3.75, 0.019, 1.73, 0.91, 1.4);
+  prop('arbol_estilizado', clearing, -3.55, 0.019, -2.5, 0.90, -0.8);
+  prop('arbusto', clearing, 3.32, 0.019, -2.35);
   const parked = animated('cometa_companero', clearing, -2.64, 1.86, 2.87, 1.10);
   parked.animator.play('flotar');
   parked.object.rotation.z = 0.23;
@@ -189,9 +230,11 @@ export function createWorld(scene, models) {
 
   // Observatorio
   const lookout = group(world, ...points.lookout.toArray());
+  for (const x of [-3.81, 3.81]) localCylinder(lookout, 'pilar del observatorio', x, 0, -3.35, 0.32, 2.25);
   sign(lookout, ['Mirador de las Nubes'], 0, 2.29, -4.1, '#5e4881');
-  spawn('farolillo', lookout, -3.44, 0.02, -2.68, 0.91);
+  prop('farolillo', lookout, -3.44, 0.02, -2.68, 0.91);
   const scope = animated('telescopio', lookout, 0, 0.14, -2.1, 1.62);
+  scope.object.userData.solid = localCylinder(scope.object, 'telescopio', 0, -0.08, 0, 0.46, 1.10);
   interactive(scope.object, 'focus-check');
   const marks = Array.from({ length: 5 }, (_, i) => {
     const marker = group(lookout, -2.3 + i * 1.15, 1.35, -3.74);
@@ -213,7 +256,8 @@ export function createWorld(scene, models) {
   const collectedFor = [-1, -1, -1];
 
   const beacon = animated('faro_central', plaza, 2.98, 0.019, -3.36, 1.08, -0.35);
-  interactive(beacon.object, 'open-fair', 1.22);
+  beacon.object.userData.solid = localCylinder(beacon.object, 'faro', 0, 0, 0, 1.13, 4.25);
+  interactive(beacon.object, 'open-fair');
   const beaconMaterials = modelMaterials(beacon.object, material => material.emissive && material.emissive.getHex() !== 0, true)
     .map(material => ({ material, intensity: material.emissiveIntensity, original: material.emissive.clone() }));
   const garland = animated('banderines', plaza, 0, 0.019, -2.56, 1.72);
@@ -256,6 +300,7 @@ export function createWorld(scene, models) {
 
   return {
     interactables,
+    solids,
     sync(state, reduced) {
       if (previousPhase === 'wake' && state.phase === 'route' && !reduced) {
         compass.animator.play('aguja_girar', { once: true, restart: true });
