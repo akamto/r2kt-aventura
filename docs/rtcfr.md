@@ -455,3 +455,13 @@ Las capturas de partida anteriores al plan corresponden al commit `da4bce8`.
 - **Descartado y por qué** — Las dos tomas de rodaje quedaron casi mudas en el tramo que debía sonar continuamente. Se descartó la primera toma de la campanilla de objetivo por su nivel casi nulo y se integró la revisión.
 - **Errores detectados** — Sound bloqueó un bloque de cinco frases. Se conserva el subtítulo en las cinco. La [lista de audio](../assets/audio/README.md) identifica todo lo que falta. La voz se cotejó por transcripción local con Whisper y medición de niveles y silencios. Se conservaron como provisionales tres tomas cuya pronunciación quedó dudosa también en la revisión. Queda pendiente una escucha por una persona y la prueba en móvil físico.
 - **Mejoras aplicadas** — La publicación activa solo los archivos que superaron la comprobación técnica. Los WAV originales y las continuaciones quedaron en el espacio de trabajo local.
+
+### Seguimiento del rodaje y las tomas provisionales
+
+- **Fase** — Revisión y pruebas.
+- **Prompt principal empleado** — «Completa las cinco frases que faltan y el sonido de rodaje, revisa las tres tomas provisionales y sube los cambios a main».
+- **Resultado obtenido** — Se recuperó el fragmento audible de la primera toma de rodaje y se mezcló con textura filtrada de la grabación de aleteo. El bucle dura 4,35 segundos. Decodificado desde el MP3, su nivel medio es de −26 dBFS y su pico de −10,5 dBFS.
+- **Aceptado y por qué** — Se comprobó el empalme por medición y se verificó en Chromium que el rodaje entra en bucle al desplazarse, se corta al parar y respeta el silencio global.
+- **Descartado y por qué** — La segunda toma de rodaje se conserva como original. En la primera se usó solo el tramo que tenía señal aprovechable. Los tres MP3 provisionales se conservan como archivos de revisión.
+- **Errores detectados** — Las cinco frases siguen pendientes por el bloqueo de Sound. La nueva [transcripción local](https://huggingface.co/ggerganov/whisper.cpp/blob/main/ggml-large-v3-turbo-q5_0.bin) de las tomas publicadas y de la revisión volvió a detectar diferencias en «pegatina», «campanas» y «despacio». La comprobación de audio se hizo por decodificación, medición y transcripción.
+- **Mejoras aplicadas** — Se activó el rodaje y se retiraron del inventario activo `rutas`, `puente-1` y `cintas`. Los subtítulos conservan el guion completo y el catálogo carga las 18 pistas activas.
