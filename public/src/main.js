@@ -11,6 +11,7 @@ import { arm, floorHeight, islandAt, isWalkable, points, walkingRoute } from './
 import { bellPattern, bells, newStory, playAction, storyView } from './story.js';
 
 const byId = id => document.getElementById(id);
+const stage = document.querySelector('.stage');
 const canvas = byId('scene');
 const loading = byId('loading');
 const intro = byId('intro');
@@ -25,7 +26,26 @@ const advance = byId('advance');
 const distanceLabel = byId('mission-distance');
 const feedback = byId('feedback');
 const bellCue = byId('bell-cue');
+const rotateGate = byId('rotate-gate');
+const rotateAction = byId('rotate-action');
 const media = matchMedia('(prefers-reduced-motion: reduce)');
+const touchDevice = matchMedia('(pointer: coarse)');
+const portraitTouch = matchMedia('(orientation: portrait) and (pointer: coarse)');
+
+async function requestLandscape() {
+  if (!touchDevice.matches) return;
+  try {
+    if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+      await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+    }
+  } catch { /* Sin pantalla completa, el bloqueo o el aviso de giro lo resuelven. */ }
+  try { await screen.orientation?.lock?.('landscape'); } catch { /* iOS y algunos navegadores no lo permiten. */ }
+}
+
+if (globalThis.screen?.orientation?.lock && document.documentElement.requestFullscreen) {
+  rotateAction.hidden = false;
+  rotateAction.addEventListener('click', () => { void requestLandscape(); });
+}
 
 function toggleSound() {
   audio.toggle();
@@ -37,6 +57,7 @@ function toggleSound() {
 soundButton.addEventListener('click', toggleSound);
 window.addEventListener('keydown', event => {
   if (event.key.toLowerCase() !== 'm' || event.altKey || event.ctrlKey || event.metaKey || event.repeat) return;
+  if (orientationBlocked) return;
   event.preventDefault();
   toggleSound();
 });
@@ -49,6 +70,68 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPrefere
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 0.89;
+
+// El sello de la brújula y cada acción usan el mismo estado para el DOM y el mapa.
+let state = newStory();
+let view = storyView(state);
+let nearby = null;
+let lastChime = -Infinity;
+const spokenLines = new Set();
+let missionTick = 0;
+const interactionRadius = 1.72;
+const velocity = new THREE.Vector3();
+const desired = new THREE.Vector3();
+const target = new THREE.Vector3();
+const forward = new THREE.Vector3();
+const sideways = new THREE.Vector3();
+const keys = new Set();
+const moveKeys = new Set(['w', 'a', 's', 'd', 'arrowup', 'arrowleft', 'arrowdown', 'arrowright']);
+
+const START_AZIMUTH = 0.32;
+const START_PITCH = 0.26;
+let azimuth = START_AZIMUTH;
+let pitch = START_PITCH;
+let cameraDistance = 7;
+let bellTimers = [];
+const controls = createControls(canvas, byId('joystick'), {
+  look(dx, dy) {
+    azimuth -= dx * 0.0045;
+    pitch = THREE.MathUtils.clamp(pitch + dy * 0.0045, 0.15, 0.9);
+  },
+  wheel(delta) { cameraDistance = THREE.MathUtils.clamp(cameraDistance + delta * 0.009, 3.8, 12); },
+  canLock: () => started && answers.hidden && typeof canvas.requestPointerLock === 'function',
+  tap: dismissDialogue,
+});
+let orientationBlocked = portraitTouch.matches;
+let focusBeforeBlock = null;
+
+function applyOrientationBlock(blocked, { focus = true } = {}) {
+  orientationBlocked = blocked;
+  stage.inert = blocked;
+  if (blocked) {
+    focusBeforeBlock = focus && stage.contains(document.activeElement) ? document.activeElement : null;
+    keys.clear();
+    velocity.set(0, 0, 0);
+    controls.reset();
+    audio.pause(true);
+    if (focus) (rotateAction.hidden ? rotateGate : rotateAction).focus({ preventScroll: true });
+  } else {
+    audio.pause(document.hidden);
+    if (started && state.phase === 'ending') audio.music(state.ending);
+    if (focus) {
+      const restore = focusBeforeBlock?.isConnected && !focusBeforeBlock.closest('[hidden]')
+        ? focusBeforeBlock
+        : (started ? canvas : startButton);
+      focusBeforeBlock = null;
+      restore.focus({ preventScroll: true });
+    }
+  }
+}
+
+applyOrientationBlock(portraitTouch.matches, { focus: portraitTouch.matches });
+portraitTouch.addEventListener('change', () => {
+  if (portraitTouch.matches !== orientationBlocked) applyOrientationBlock(portraitTouch.matches);
+});
 
 const models = await loadModels((loaded, total) => {
   loading.textContent = `Preparando el mapa · ${loaded} de ${total} modelos…`;
@@ -77,42 +160,11 @@ const collisions = createCollisionSpace(world.solids, {
   floorHeight,
 });
 
-// El sello de la brújula y cada acción usan el mismo estado para el DOM y el mapa.
-let state = newStory();
-let view = storyView(state);
-let nearby = null;
-let lastChime = -Infinity;
-const spokenLines = new Set();
-let missionTick = 0;
-const interactionRadius = 1.72;
 const landmarks = world.interactables.map(object => ({
   id: object.userData.action,
   solid: object.userData.solid,
   point: object.getWorldPosition(new THREE.Vector3()),
 }));
-const velocity = new THREE.Vector3();
-const desired = new THREE.Vector3();
-const target = new THREE.Vector3();
-const forward = new THREE.Vector3();
-const sideways = new THREE.Vector3();
-const keys = new Set();
-const moveKeys = new Set(['w', 'a', 's', 'd', 'arrowup', 'arrowleft', 'arrowdown', 'arrowright']);
-
-const START_AZIMUTH = 0.32;
-const START_PITCH = 0.26;
-let azimuth = START_AZIMUTH;
-let pitch = START_PITCH;
-let cameraDistance = 7;
-let bellTimers = [];
-const controls = createControls(canvas, byId('joystick'), {
-  look(dx, dy) {
-    azimuth -= dx * 0.0045;
-    pitch = THREE.MathUtils.clamp(pitch + dy * 0.0045, 0.15, 0.9);
-  },
-  wheel(delta) { cameraDistance = THREE.MathUtils.clamp(cameraDistance + delta * 0.009, 3.8, 12); },
-  canLock: () => started && answers.hidden && typeof canvas.requestPointerLock === 'function',
-  tap: dismissDialogue,
-});
 
 function playBell(index) {
   world.playBell(index);
@@ -313,6 +365,7 @@ function act(id) {
 startButton.addEventListener('click', () => {
   if (started) return;
   started = true;
+  void requestLandscape();
   audio.start();
   intro.hidden = true;
   canvas.inert = false;
@@ -328,7 +381,7 @@ answers.addEventListener('click', event => choose(event.target.closest('button')
 
 window.addEventListener('keydown', event => {
   const keyName = event.key.toLowerCase();
-  if (!started || event.altKey || event.ctrlKey || event.metaKey) return;
+  if (!started || orientationBlocked || event.altKey || event.ctrlKey || event.metaKey) return;
   if (keyName === 'escape' && document.pointerLockElement === canvas) {
     document.exitPointerLock();
     return;
@@ -356,12 +409,12 @@ window.addEventListener('keydown', event => {
 window.addEventListener('keyup', event => keys.delete(event.key.toLowerCase()));
 window.addEventListener('blur', () => keys.clear());
 document.addEventListener('visibilitychange', () => {
-  audio.pause(document.hidden);
+  audio.pause(document.hidden || orientationBlocked);
   if (document.hidden) {
     keys.clear();
     controls.reset();
     clearBellTimers();
-  } else if (started && state.phase === 'ending') {
+  } else if (started && !orientationBlocked && state.phase === 'ending') {
     audio.music(state.ending);
   }
 });
@@ -437,7 +490,7 @@ let last = performance.now();
 renderer.setAnimationLoop(now => {
   const dt = Math.min(Math.max(0, (now - last) / 1000), 0.10);
   last = now;
-  if (started) {
+  if (started && !orientationBlocked) {
     movePlayer(dt);
     audio.updateWorld(velocity.lengthSq() > 0.0225, state.companion && state.phase !== 'ending');
   }
@@ -445,7 +498,7 @@ renderer.setAnimationLoop(now => {
   updateCamera();
   world.update(state, player, dt, media.matches, { key, camera });
   renderer.render(scene, camera);
-  if (started) enterArea();
+  if (started && !orientationBlocked) enterArea();
   const actions = worldActions();
   updateContext(actions);
   if (now >= missionTick) {

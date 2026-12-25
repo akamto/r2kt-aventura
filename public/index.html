@@ -49,6 +49,14 @@
     <div class="joystick" id="joystick" role="group" aria-label="Joystick de movimiento"><span></span></div>
     <noscript><p class="notice">Activa JavaScript para jugar.</p></noscript>
   </main>
+  <section id="rotate-gate" class="rotate-gate" role="dialog" aria-modal="true" aria-labelledby="rotate-title" aria-describedby="rotate-text" tabindex="-1">
+    <div class="rotate-card">
+      <div class="rotate-phone" aria-hidden="true"></div>
+      <h2 id="rotate-title">Pon el móvil en horizontal</h2>
+      <p id="rotate-text">Gira el dispositivo para jugar en horizontal.</p>
+      <button id="rotate-action" type="button" hidden>Poner en horizontal</button>
+    </div>
+  </section>
   <script type="module">
     import('./src/main.js').catch(error => {
       console.error(error);
